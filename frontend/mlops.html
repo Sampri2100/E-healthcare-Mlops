@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroCare | MLOps evidence</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#12344a;background:#f4f8fb;font:16px/1.55 system-ui,sans-serif}main,nav{width:min(1040px,92%);margin:auto}nav{padding:18px 0;display:flex;justify-content:space-between}header{background:#092f49;color:white;padding:32px 0}h1{font-size:clamp(28px,5vw,44px);letter-spacing:-.035em;margin:8px 0}h2{font-size:23px;margin:0 0 8px}small{letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:#6ce2d4}p{margin:6px 0 16px}a{color:#006961;font-weight:650}section{padding:26px 0;border-bottom:1px solid #bfd3dd}button{background:#006960;border:0;color:white;padding:13px 20px;border-radius:7px;font:inherit;cursor:pointer;font-weight:650}button:disabled{opacity:.6}output{display:block;margin-top:12px;font-weight:600}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}td,th{text-align:right;padding:10px 8px;border-bottom:1px solid #d6e2e8}td:first-child,th:first-child{text-align:left}th{background:#e0edf3}tr.winner{color:#006960;background:#e2f7f2;font-weight:bold}.scroll{overflow:auto}code{overflow-wrap:anywhere}footer{padding:24px 0 48px;font-size:14px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:28px}@media(max-width:650px){.cols{display:block}table{font-size:13px}td,th{padding:7px 4px}}
+</style></head><body>
+<nav><a href="/">← NeuroCare</a><a href="/docs">FastAPI documentation</a></nav>
+<header><main><small>E-Healthcare · Synthetic demonstration</small><h1>Model evaluation and live API checks</h1>The web app ranks symptoms with a Bayesian scorer. The experiment below evaluates separate classifiers on generated cases. Neither result establishes clinical accuracy.</main></header>
+<main><div class="cols"><section><h2>Live Bayesian service</h2><p id="health">Checking service…</p><button id="run" disabled>Run a synthetic test</button>
+<output id="result" aria-live="polite">Tests valid and invalid symptom IDs without sending personal data.</output></section>
+<section><h2>Inference monitoring</h2><p id="stats">Loading telemetry…</p><a href="/api/predict/telemetry?limit=5">View redacted logs</a></section></div>
+<section><h2>Held-out evaluation</h2><p id="score">Loading evaluation…</p><p id="dataset"></p><p id="analysis"></p></section>
+<section><h2>MLflow validation runs</h2><p>Selection uses validation macro F1. The first run with the highest score wins a tie. Only the selected pipeline receives the held-out test cases.</p>
+<div class="scroll"><table><thead><tr><th>Configuration</th><th>Accuracy</th><th>Macro F1</th><th>Log loss</th><th>Batch time</th></tr></thead><tbody id="runs"></tbody></table></div>
+<p id="champion"></p><code id="runid"></code><p><a href="/api/predict/model-info">View saved model metadata</a></p></section>
+<section><h2>How to reproduce the results</h2><p>GitHub Actions installs pinned dependencies, trains the candidates, runs pytest and launches a temporary Docker service for HTTP checks. Render hosts the demonstration. Local records may reset on restart.</p><a href="https://github.com/Sampri2100/mlops-triage-starter/blob/codex/see-validation-preview/DEMO.md">Run instructions</a> · <a href="https://github.com/Sampri2100/mlops-triage-starter/actions">CI history</a> (repository access required)</section>
+<footer>Original application by Yogeshwaran. Codex assisted with evaluation, validation and deployment. Academic demonstration only.</footer></main>
+<script>
+const el=id=>document.getElementById(id),put=(id,value)=>el(id).textContent=value,pct=x=>(x*100).toFixed(2)+'%';
+async function get(path){const r=await fetch('/api/'+path,{cache:'no-store'});if(!r.ok)throw Error(r.status);return r.json()}
+async function stats(){const s=await get('predict/telemetry?limit=1');put('stats',s.total_inferences?s.total_inferences+' recorded predictions · '+s.success_rate_pct+'% successful · mean '+s.avg_latency_ms+' ms · p95 '+s.p95_latency_ms+' ms · mean memory change '+s.avg_memory_delta_kb+' KB.':'No predictions yet. Run a synthetic test to record one.');return s}
+async function load(){
+ const m=await get('predict/model-info'),d=m.dataset_summary;
+ put('score',m.heldout.correct+' of '+d.test_instances+' synthetic cases classified correctly · '+pct(m.heldout.accuracy)+' accuracy · '+m.heldout.macro_f1.toFixed(4)+' macro F1.');
+ put('dataset',d.total_instances+' records · '+d.total_features+' features · '+d.num_classes+' labels · seed '+m.seed+'. Training / validation / test: '+[d.train_instances,d.validation_instances,d.test_instances].join(' / ')+'.');
+ put('analysis','Training medians replace missing continuous values before scaling. Missing binary indicators become zero. ANOVA ranked CRP first (F = '+m.top_anova_biomarker.f_statistic.toFixed(2)+'). PCA needed '+m.pca_summary.components_95pct+' components for 95% of variance.');
+ for(const a of m.all_experiment_runs){let row=el('runs').insertRow(),v=a.metrics;if(a.mlflow_run_id===m.champion_run.mlflow_run_id)row.className='winner';for(const x of [a.run_name.replaceAll('_',' '),pct(v.validation_accuracy),v.macro_f1.toFixed(4),v.validation_log_loss.toFixed(4),v.batch_inference_latency_ms+' ms'])row.insertCell().textContent=x}
+ put('champion','Selected model: '+m.champion_run.run_name.replaceAll('_',' ')+' · '+m.model_version);put('runid','MLflow run '+m.champion_run.mlflow_run_id)
+}
+load().catch(()=>put('score','Evaluation unavailable. Check the model metadata endpoint.'));
+Promise.all([get('health'),stats()]).then(([h,s])=>{put('health',h.status+' · '+s.model_version);el('run').disabled=false}).catch(()=>put('health','Service unavailable. Refresh to retry.'));
+el('run').onclick=async()=>{el('run').disabled=true;put('result','Checking API responses…');try{
+ const post=symptoms=>fetch('/api/predict/diagnose',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({symptoms})});
+ const bad=await post(['invalid_demo_input']),good=await post(['high_fever','dry_cough','fatigue']),answer=await good.json(),s=await stats();
+ if(!answer.top_disease||bad.status!==422||good.status!==200||!s.total_inferences)throw Error();
+ put('result','Passed. Valid input returned HTTP 200. Unknown input returned HTTP 422. Telemetry is available.');
+}catch{put('result','Check failed. Review the service and telemetry endpoints.')}finally{el('run').disabled=false}}
+</script></body></html>
