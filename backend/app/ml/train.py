@@ -7,6 +7,9 @@ Preserves the existing Bayesian Disease Prediction Engine evaluation while execu
 """
 
 import json
+import hashlib
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report, confusion_matrix
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,16 +47,25 @@ from .synthetic_pipeline import (
 )
 
 
-def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 42) -> Dict[str, Any]:
+def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 2026) -> Dict[str, Any]:
     """
     Runs end-to-end synthetic dataset generation, ANOVA/PCA justification,
     multi-model hyperparameter search tracked via MLflow, and champion model serialization.
     """
     print(f"[MLOps] Step 1/4: Generating synthetic clinical dataset ({n_samples} instances)...")
     df = generate_synthetic_dataset(n_samples=n_samples, random_seed=random_seed, save_csv=True)
-    X_train, X_test, y_train, y_test, label_encoder = prepare_train_test_splits(
+    X_dev, X_test, y_dev, y_test, label_encoder = prepare_train_test_splits(
         df, test_size=0.20, random_seed=random_seed
     )
+    X_train, X_val, y_train, y_val = train_test_split(
+        X_dev, y_dev, test_size=0.25, random_state=random_seed, stratify=y_dev
+    )
+    splits = {label: df.loc[frame.index, "patient_case_id"].tolist()
+              for label, frame in (("train", X_train), ("validation", X_val), ("test", X_test))}
+    if len(set(sum(splits.values(), []))) != len(df):
+        raise ValueError("Case identifiers must be unique across partitions")
+    digest = hashlib.sha256((DATA_DIR / "synthetic_clinical_triage_1500.csv").read_bytes()).hexdigest()
+    revision = os.environ.get("GITHUB_SHA", "local-" + hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:12])
 
     print("[MLOps] Step 2/4: Running preprocessing, One-Way ANOVA F-test & PCA variance analysis...")
     anova_report, pca_report = run_statistical_feature_analysis(
@@ -108,31 +120,31 @@ def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 42) ->
             train_time_ms = round((time.perf_counter() - t0) * 1000, 2)
 
             t_inf = time.perf_counter()
-            y_pred = pipe.predict(X_test)
-            y_proba = pipe.predict_proba(X_test)
+            y_pred = pipe.predict(X_val)
+            y_proba = pipe.predict_proba(X_val)
             batch_inf_ms = round((time.perf_counter() - t_inf) * 1000, 2)
 
-            acc = round(float(accuracy_score(y_test, y_pred)), 4)
-            macro_f1 = round(float(f1_score(y_test, y_pred, average="macro")), 4)
-            prec = round(float(precision_score(y_test, y_pred, average="weighted", zero_division=0)), 4)
-            rec = round(float(recall_score(y_test, y_pred, average="weighted", zero_division=0)), 4)
-            ll = round(float(log_loss(y_test, y_proba)), 4)
+            acc = round(float(accuracy_score(y_val, y_pred)), 4)
+            macro_f1 = round(float(f1_score(y_val, y_pred, average="macro")), 4)
+            prec = round(float(precision_score(y_val, y_pred, average="weighted", zero_division=0)), 4)
+            rec = round(float(recall_score(y_val, y_pred, average="weighted", zero_division=0)), 4)
+            ll = round(float(log_loss(y_val, y_proba)), 4)
 
             mlflow.log_params({
-                **hyperparams,
+                **hyperparams, "seed": random_seed, "dataset_sha256": digest, "revision": revision,
                 "dataset_rows": len(df),
                 "train_rows": len(X_train),
-                "test_rows": len(X_test),
+                "validation_rows": len(X_val),
                 "num_features": X_train.shape[1],
                 "num_classes": len(label_encoder.classes_),
                 "pca_95pct_components": pca_report["components_for_95pct_variance"],
             })
             mlflow.log_metrics({
-                "test_accuracy": acc,
+                "validation_accuracy": acc,
                 "macro_f1": macro_f1,
                 "weighted_precision": prec,
                 "weighted_recall": rec,
-                "test_log_loss": ll,
+                "validation_log_loss": ll,
                 "train_duration_ms": train_time_ms,
                 "batch_inference_latency_ms": batch_inf_ms,
             })
@@ -144,11 +156,11 @@ def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 42) ->
                 "mlflow_run_id": active_run.info.run_id,
                 "hyperparameters": hyperparams,
                 "metrics": {
-                    "test_accuracy": acc,
+                    "validation_accuracy": acc,
                     "macro_f1": macro_f1,
                     "weighted_precision": prec,
                     "weighted_recall": rec,
-                    "test_log_loss": ll,
+                    "validation_log_loss": ll,
                     "batch_inference_latency_ms": batch_inf_ms,
                 },
             }
@@ -169,14 +181,44 @@ def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 42) ->
         "label_encoder": label_encoder,
         "continuous_features": CONTINUOUS_FEATURES,
         "symptom_columns": SYMPTOM_COLUMNS,
-        "model_version": "e-healthcare-triage-v3.1.0",
+        "model_version": "e-healthcare-triage-v3.2.0",
     }
     model_path = ARTIFACTS_DIR / "triage_model_v3.joblib"
     joblib.dump(artifact_bundle, model_path)
 
+    restored = joblib.load(model_path)["pipeline"]
+    if not np.array_equal(restored.predict(X_val), best_pipeline.predict(X_val)):
+        raise RuntimeError("Serialization changed validation predictions")
+    # Only the locked winning configuration sees the held-out rows.
+    predicted = restored.predict(X_test)
+    names = label_encoder.classes_.tolist()
+    heldout = {
+        "accuracy": float(accuracy_score(y_test, predicted)),
+        "macro_f1": float(f1_score(y_test, predicted, average="macro")),
+        "correct": int(np.sum(predicted == y_test)),
+        "labels": names,
+        "confusion_matrix": confusion_matrix(y_test, predicted).tolist(),
+        "per_class": classification_report(y_test, predicted, target_names=names, output_dict=True, zero_division=0),
+    }
+    report = ARTIFACTS_DIR / "heldout_evaluation.json"
+    report.write_text(json.dumps(heldout, indent=2), encoding="utf-8")
+    manifest = ARTIFACTS_DIR / "split_manifest.json"
+    manifest.write_text(json.dumps(splits, indent=2), encoding="utf-8")
+    with mlflow.start_run(run_id=best_run["mlflow_run_id"]):
+        mlflow.log_metrics({"heldout_accuracy": heldout["accuracy"], "heldout_macro_f1": heldout["macro_f1"]})
+        for path in (report, manifest, model_path):
+            mlflow.log_artifact(str(path))
+    print("Held-out results:", heldout["correct"], "of", len(y_test), "macro F1", heldout["macro_f1"])
     metadata = {
+        "selection_metric": "validation macro F1",
+        "heldout": {key: heldout[key] for key in ("accuracy", "macro_f1", "correct")},
+        "model_sha256": hashlib.sha256(model_path.read_bytes()).hexdigest(),
+        "dataset_sha256": digest,
+        "revision": revision,
+        "seed": random_seed,
+        "reload_verified": True,
         "model_name": "E-Healthcare Multimodal Clinical Triage Classifier",
-        "model_version": "e-healthcare-triage-v3.1.0",
+        "model_version": "e-healthcare-triage-v3.2.0",
         "trained_at_utc": datetime.now(timezone.utc).isoformat(),
         "mlflow_experiment": experiment_name,
         "champion_run": best_run,
@@ -185,6 +227,7 @@ def run_mlops_training_pipeline(n_samples: int = 1500, random_seed: int = 42) ->
             "csv_path": "data/synthetic_clinical_triage_1500.csv",
             "total_instances": len(df),
             "train_instances": len(X_train),
+            "validation_instances": len(X_val),
             "test_instances": len(X_test),
             "total_features": X_train.shape[1],
             "num_classes": len(label_encoder.classes_),

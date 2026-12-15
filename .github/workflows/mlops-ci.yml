@@ -1,10 +1,14 @@
 name: E-Healthcare MLOps CI Pipeline
 
 on:
+  workflow_dispatch:
   push:
     branches: [ main, "feat/**", "fix/**" ]
   pull_request:
     branches: [ main ]
+
+permissions:
+  contents: read
 
 jobs:
   mlops-test-and-verify:
@@ -33,10 +37,11 @@ jobs:
 
       - name: Secret management check (fail on hardcoded live API keys)
         run: |
-          if git grep -n "0143Vm2Do" -- "backend/*.py"; then
+          if git grep -IlE "0143Vm2Do|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|gh[pousr]_[a-zA-Z0-9]{30,}" -- backend frontend; then
             echo "ERROR: Hardcoded API key detected in tracked Python source!"
             exit 1
           fi
+          if git ls-files | grep -Eq "(^|/)([.]env$|sms_settings[.]json$|.*[.]db$|uploads/)" ; then exit 1; fi
           echo "Secret scan passed: known gateway key prefix absent from backend."
 
       - name: Execute Synthetic Data, ANOVA/PCA & MLflow Training Pipeline
@@ -46,3 +51,25 @@ jobs:
         run: |
           python seed_data.py
           python -m pytest tests/ -v --tb=short
+
+
+      - name: Build and deploy an isolated Docker preview
+        run: |
+          docker build -t triage:$GITHUB_SHA .
+          docker run -d --name see-preview -e ENABLE_CELLULAR_SMS=false -p 127.0.0.1:8000:8000 triage:$GITHUB_SHA
+          python smoke_demo.py
+
+      - name: Collect sanitized evaluation evidence
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-${{ github.sha }}
+          path: |
+            artifacts/*.json
+            artifacts/triage_model_v3.joblib
+            smoke_result.json
+          retention-days: 14
+
+      - name: Stop disposable demo
+        if: always()
+        run: docker rm -f see-preview || true

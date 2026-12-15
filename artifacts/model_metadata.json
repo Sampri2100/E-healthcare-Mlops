@@ -1,111 +1,123 @@
 {
+  "selection_metric": "validation macro F1",
+  "heldout": {
+    "accuracy": 0.9966666666666667,
+    "macro_f1": 0.9967002332593731,
+    "correct": 299
+  },
+  "model_sha256": "ac50880017992259d8eaaa2f60aa278ec8a7182a1f4ad6245e5b1ead8bff972a",
+  "dataset_sha256": "730e7f2a576497863f55dd1ac46283cc6075f8b7f96b3f69e6516efdeec5cb26",
+  "revision": "local-0fed11a7148f",
+  "seed": 2026,
+  "reload_verified": true,
   "model_name": "E-Healthcare Multimodal Clinical Triage Classifier",
-  "model_version": "e-healthcare-triage-v3.1.0",
-  "trained_at_utc": "2026-12-14T08:51:05.586674+00:00",
+  "model_version": "e-healthcare-triage-v3.2.0",
+  "trained_at_utc": "2026-12-15T11:36:32.689085+00:00",
   "mlflow_experiment": "E_Healthcare_Clinical_Triage_MLOps",
   "champion_run": {
     "run_name": "LogisticRegression_C_0.5",
-    "mlflow_run_id": "a2dfa363352b42278968bf6eddf1ddcc",
+    "mlflow_run_id": "229e0fee399544b78f9a09cc7740dcfc",
     "hyperparameters": {
       "algorithm": "LogisticRegression",
       "C": 0.5,
       "max_iter": 1000
     },
     "metrics": {
-      "test_accuracy": 0.9933,
-      "macro_f1": 0.9934,
-      "weighted_precision": 0.9938,
-      "weighted_recall": 0.9933,
-      "test_log_loss": 0.1109,
-      "batch_inference_latency_ms": 10.82
+      "validation_accuracy": 1.0,
+      "macro_f1": 1.0,
+      "weighted_precision": 1.0,
+      "weighted_recall": 1.0,
+      "validation_log_loss": 0.1186,
+      "batch_inference_latency_ms": 10.84
     }
   },
   "all_experiment_runs": [
     {
       "run_name": "GaussianNB_var_smoothing_1e-2",
-      "mlflow_run_id": "902e8dc3d30e46138d75fdee097754fe",
+      "mlflow_run_id": "dbd32f5ac96042f5a96e16c9e95bd4d0",
       "hyperparameters": {
         "algorithm": "GaussianNB",
         "var_smoothing": 0.01
       },
       "metrics": {
-        "test_accuracy": 0.8333,
-        "macro_f1": 0.8337,
-        "weighted_precision": 0.8413,
+        "validation_accuracy": 0.8333,
+        "macro_f1": 0.8332,
+        "weighted_precision": 0.8453,
         "weighted_recall": 0.8333,
-        "test_log_loss": 3.3426,
-        "batch_inference_latency_ms": 23.61
+        "validation_log_loss": 3.3677,
+        "batch_inference_latency_ms": 18.17
       }
     },
     {
       "run_name": "LogisticRegression_C_0.5",
-      "mlflow_run_id": "a2dfa363352b42278968bf6eddf1ddcc",
+      "mlflow_run_id": "229e0fee399544b78f9a09cc7740dcfc",
       "hyperparameters": {
         "algorithm": "LogisticRegression",
         "C": 0.5,
         "max_iter": 1000
       },
       "metrics": {
-        "test_accuracy": 0.9933,
-        "macro_f1": 0.9934,
-        "weighted_precision": 0.9938,
-        "weighted_recall": 0.9933,
-        "test_log_loss": 0.1109,
-        "batch_inference_latency_ms": 10.82
+        "validation_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_precision": 1.0,
+        "weighted_recall": 1.0,
+        "validation_log_loss": 0.1186,
+        "batch_inference_latency_ms": 10.84
       }
     },
     {
       "run_name": "LogisticRegression_C_2.0",
-      "mlflow_run_id": "325ec40ec40545239fec1bc61352a963",
+      "mlflow_run_id": "b44c26f05848491d96709670271ef7e7",
       "hyperparameters": {
         "algorithm": "LogisticRegression",
         "C": 2.0,
         "max_iter": 1000
       },
       "metrics": {
-        "test_accuracy": 0.9933,
-        "macro_f1": 0.9934,
-        "weighted_precision": 0.9938,
-        "weighted_recall": 0.9933,
-        "test_log_loss": 0.0559,
-        "batch_inference_latency_ms": 10.14
+        "validation_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_precision": 1.0,
+        "weighted_recall": 1.0,
+        "validation_log_loss": 0.0533,
+        "batch_inference_latency_ms": 8.83
       }
     },
     {
       "run_name": "RandomForest_n150_depth18",
-      "mlflow_run_id": "d96ddfb5a51d4a15973777f93c3281f2",
+      "mlflow_run_id": "4aecc150a87d47159483d60532e51c81",
       "hyperparameters": {
         "algorithm": "RandomForestClassifier",
         "n_estimators": 150,
         "max_depth": 18
       },
       "metrics": {
-        "test_accuracy": 0.99,
-        "macro_f1": 0.9903,
-        "weighted_precision": 0.9911,
-        "weighted_recall": 0.99,
-        "test_log_loss": 0.3466,
-        "batch_inference_latency_ms": 139.7
+        "validation_accuracy": 1.0,
+        "macro_f1": 1.0,
+        "weighted_precision": 1.0,
+        "weighted_recall": 1.0,
+        "validation_log_loss": 0.3369,
+        "batch_inference_latency_ms": 65.08
       }
     }
   ],
   "dataset_summary": {
     "csv_path": "data/synthetic_clinical_triage_1500.csv",
     "total_instances": 1500,
-    "train_instances": 1200,
+    "train_instances": 900,
+    "validation_instances": 300,
     "test_instances": 300,
     "total_features": 119,
     "num_classes": 21
   },
   "top_anova_biomarker": {
     "feature": "crp_inflammation_mg_l",
-    "f_statistic": 245.6002,
+    "f_statistic": 214.2318,
     "p_value": 0.0,
     "statistically_significant_p_lt_0_05": true
   },
   "pca_summary": {
-    "components_80pct": 30,
-    "components_90pct": 62,
-    "components_95pct": 85
+    "components_80pct": 29,
+    "components_90pct": 60,
+    "components_95pct": 83
   }
 }

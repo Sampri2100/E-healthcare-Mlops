@@ -1,6 +1,6 @@
 """
 Structured ML Inference Telemetry Logger for E-Healthcare.
-Captures batch/single-request inputs, predicted class, confidence, model version,
+Captures input counts, model version,
 execution latency (ms), memory delta (KB), and success status into JSON Lines
 (logs/inference_metrics.jsonl) and formatted console logs for MLOps observability.
 """
@@ -29,15 +29,7 @@ if not logger.handlers:
 
 
 def get_active_model_version() -> str:
-    """Reads registered model version from artifacts/model_metadata.json if present."""
-    meta_path = ARTIFACTS_DIR / "model_metadata.json"
-    if meta_path.exists():
-        try:
-            with open(meta_path, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                return str(data.get("model_version", "bayesian-clinical-triage-v3.0.0"))
-        except Exception:
-            pass
+    """The HTTP diagnosis route uses the rule-based Bayesian scorer."""
     return "bayesian-clinical-triage-v3.0.0"
 
 
@@ -68,11 +60,11 @@ def log_tracked_inference(
         result = infer_fn()
         if result.get("error"):
             success = False
-            error_msg = str(result.get("error"))
+            error_msg = "prediction_failed"
         return result
     except Exception as exc:
         success = False
-        error_msg = str(exc)
+        error_msg = type(exc).__name__
         raise
     finally:
         latency_ms = round((time.perf_counter() - t0) * 1000, 3)
@@ -81,23 +73,11 @@ def log_tracked_inference(
             tracemalloc.stop()
         peak_delta_kb = round(max(peak_mem - start_mem, 0) / 1024.0, 2)
 
-        top_disease = result.get("top_disease")
-        if not top_disease and isinstance(result.get("top_candidate"), dict):
-            top_disease = result["top_candidate"].get("disease")
-
-        confidence = result.get("confidence_percentage")
-        if confidence is None and isinstance(result.get("top_candidate"), dict):
-            prob = result["top_candidate"].get("probability", 0.0)
-            confidence = round(float(prob) * 100, 1) if prob <= 1.0 else round(float(prob), 1)
-
         record = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "endpoint": endpoint,
             "model_version": model_version,
             "input_symptom_count": len(input_symptoms or []),
-            "input_symptoms": list(input_symptoms or [])[:10],
-            "top_prediction": top_disease,
-            "confidence_pct": confidence,
             "latency_ms": latency_ms,
             "memory_delta_kb": peak_delta_kb,
             "estimated_compute_cost_usd": round(latency_ms * 0.0000002, 9),
@@ -113,8 +93,7 @@ def log_tracked_inference(
 
         logger.info(
             f"endpoint={endpoint} | version={model_version} | inputs={len(input_symptoms or [])} | "
-            f"pred='{top_disease}' ({confidence}%) | latency={latency_ms}ms | "
-            f"mem={peak_delta_kb}KB | success={success}"
+            f"latency={latency_ms}ms | mem={peak_delta_kb}KB | success={success}"
         )
 
 
@@ -124,7 +103,7 @@ def get_inference_telemetry_summary(limit_recent: int = 20) -> Dict[str, Any]:
         return {
             "model_version": get_active_model_version(),
             "total_inferences": 0,
-            "success_rate_pct": 100.0,
+            "success_rate_pct": None,
             "avg_latency_ms": 0.0,
             "p95_latency_ms": 0.0,
             "avg_memory_delta_kb": 0.0,
@@ -137,7 +116,11 @@ def get_inference_telemetry_summary(limit_recent: int = 20) -> Dict[str, Any]:
             line = line.strip()
             if line:
                 try:
-                    records.append(json.loads(line))
+                    row = json.loads(line)
+                    # Apply the same privacy boundary to older logs.
+                    fields = ("timestamp_utc", "endpoint", "model_version", "input_symptom_count",
+                              "latency_ms", "memory_delta_kb", "estimated_compute_cost_usd", "success")
+                    records.append({k: row[k] for k in fields if k in row})
                 except Exception:
                     continue
 
@@ -145,7 +128,7 @@ def get_inference_telemetry_summary(limit_recent: int = 20) -> Dict[str, Any]:
         return {
             "model_version": get_active_model_version(),
             "total_inferences": 0,
-            "success_rate_pct": 100.0,
+            "success_rate_pct": None,
             "avg_latency_ms": 0.0,
             "p95_latency_ms": 0.0,
             "avg_memory_delta_kb": 0.0,
@@ -166,3 +149,4 @@ def get_inference_telemetry_summary(limit_recent: int = 20) -> Dict[str, Any]:
         "avg_memory_delta_kb": round(sum(mem_vals) / len(mem_vals), 2),
         "recent_runs": records[-limit_recent:],
     }
+
