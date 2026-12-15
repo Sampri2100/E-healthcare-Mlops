@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroCare | Doctor Clinical Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-light">
+
+    <!-- Doctor Top Navigation -->
+    <nav class="navbar navbar-expand navbar-custom sticky-top">
+        <div class="container-fluid px-3 px-md-4">
+            <div class="d-flex align-items-center">
+                <!-- 3-Lines Hamburger Menu Button -->
+                <button class="btn btn-primary btn-sm me-3 sidebar-toggle-btn shadow-sm" id="doctorSidebarToggleBtn" onclick="toggleDoctorSidebar()" type="button" title="Open Clinician Features Menu (3 lines)">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary mb-0" href="/">
+                    <span class="brand-icon"><i class="bi bi-hospital-fill"></i></span>
+                    <span class="d-none d-sm-inline">NeuroCare</span>
+                    <span class="badge bg-info-subtle text-info border border-info-subtle ms-1 fs-6">Clinician Portal</span>
+                </a>
+            </div>
+            <div class="ms-auto d-flex align-items-center gap-2 flex-wrap">
+                <button class="btn btn-primary btn-sm" onclick="activateDoctorTab('doc-records'); focusPatientNameSearch();">
+                    <i class="bi bi-person-lines-fill me-1"></i> Patient Records (By Name)
+                </button>
+                <button class="btn btn-danger btn-sm" data-bs-toggle="modal" data-bs-target="#docBreakGlassModal">
+                    <i class="bi bi-shield-slash-fill me-1"></i> 🚨 Break-Glass Override
+                </button>
+                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#docRequestConsentModal">
+                    <i class="bi bi-key-fill me-1"></i> Request Patient Consent
+                </button>
+                <div class="text-end d-none d-md-block ms-2">
+                    <div class="d-flex align-items-center gap-1 justify-content-end">
+                        <span class="fw-bold text-dark" id="docNameDisplay">Dr. Yogeshwaran</span>
+                        <span class="badge bg-success-subtle text-success border border-success-subtle small cursor-pointer" onclick="showDoctorLicenseModal()" style="cursor: pointer;" title="Verified by State Medical Council">
+                            <i class="bi bi-patch-check-fill text-success"></i> NMC #NMC-2024-98104
+                        </span>
+                    </div>
+                    <small class="text-muted d-block" id="docSpecDisplay">Gastroenterologist &amp; Physician &bull; NeuroCare Health Center</small>
+                </div>
+                <button class="btn btn-outline-danger btn-sm ms-1" onclick="API.logout()">
+                    <i class="bi bi-box-arrow-right"></i> Sign Out
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- LEFT-HAND SLIDE-OUT OFFCANVAS DRAWER (Doctor Features Menu) -->
+    <div class="offcanvas offcanvas-start" tabindex="-1" id="doctorSidebarOffcanvas" aria-labelledby="doctorSidebarOffcanvasLabel" style="width: 300px; z-index: 1060;">
+        <div class="offcanvas-header bg-primary text-white py-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="brand-icon bg-white text-primary" style="width: 32px; height: 32px; font-size: 1rem;"><i class="bi bi-hospital-fill"></i></span>
+                <h6 class="offcanvas-title fw-bold mb-0" id="doctorSidebarOffcanvasLabel">Clinician Features</h6>
+            </div>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+        </div>
+        <div class="offcanvas-body p-2 bg-light">
+            <div class="sidebar-nav-list">
+                <ul class="nav nav-pills flex-column gap-1" id="doctorSidebarTabs" role="tablist">
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link" id="btn-doc-records" onclick="activateDoctorTab('doc-records'); focusPatientNameSearch();" type="button">
+                            <i class="bi bi-person-lines-fill text-primary"></i>
+                            <span class="tab-label">Patient Records (By Name)</span>
+                            <span class="badge bg-primary-subtle text-primary ms-auto">Access</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link active" id="btn-doc-handovers" onclick="activateDoctorTab('doc-handovers')" type="button">
+                            <i class="bi bi-file-medical-fill text-primary"></i>
+                            <span class="tab-label">1. SBAR Handovers</span>
+                            <span class="badge bg-primary-subtle text-primary ms-auto">Queue</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link" id="btn-doc-telemetry" onclick="activateDoctorTab('doc-telemetry'); loadDoctorTelemetry();" type="button">
+                            <i class="bi bi-smartwatch text-info"></i>
+                            <span class="tab-label">2. IoT Vitals Telemetry</span>
+                            <span class="badge bg-info-subtle text-info ms-auto">Live</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link" id="btn-doc-er" onclick="activateDoctorTab('doc-er'); loadDoctorERFeed();" type="button">
+                            <i class="bi bi-hospital text-danger"></i>
+                            <span class="tab-label">3. Inbound ER Board</span>
+                            <span class="badge bg-danger-subtle text-danger ms-auto">ER</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link" id="btn-doc-queue" onclick="activateDoctorTab('doc-queue'); loadDoctorQueue();" type="button">
+                            <i class="bi bi-ticket-perforated-fill text-warning"></i>
+                            <span class="tab-label">4. OPD Queue Console</span>
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="sidebar-tab-btn nav-link" id="btn-doc-blockchain" onclick="activateDoctorTab('doc-blockchain'); loadDoctorBlockchain();" type="button">
+                            <i class="bi bi-shield-lock-fill text-success"></i>
+                            <span class="tab-label">5. Blockchain Verifier</span>
+                            <span class="badge bg-success-subtle text-success ms-auto">Audit</span>
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="container py-4">
+        <!-- Dashboard Statistics -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted fw-bold text-uppercase">Total Handovers</small>
+                            <h3 class="fw-bold mb-0 text-dark" id="statTotal">0</h3>
+                        </div>
+                        <div class="badge bg-primary-subtle text-primary p-3 rounded-circle fs-4">
+                            <i class="bi bi-people-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted fw-bold text-uppercase">Pending Clinical Review</small>
+                            <h3 class="fw-bold mb-0 text-warning" id="statPending">0</h3>
+                        </div>
+                        <div class="badge bg-warning-subtle text-warning p-3 rounded-circle fs-4">
+                            <i class="bi bi-hourglass-split"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-0 shadow-sm rounded-4 p-3 bg-white">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <small class="text-muted fw-bold text-uppercase">Prescriptions Signed</small>
+                            <h3 class="fw-bold mb-0 text-success" id="statCompleted">0</h3>
+                        </div>
+                        <div class="badge bg-success-subtle text-success p-3 rounded-circle fs-4">
+                            <i class="bi bi-check-circle-fill"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content">
+            <!-- TAB 0: PATIENT MEDICAL RECORDS LOOKUP (BY NAME) -->
+            <div class="tab-pane fade" id="doc-records">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-1 text-primary"><i class="bi bi-person-lines-fill me-2"></i>Access Patient Medical Records (By Name)</h4>
+                            <p class="text-muted small mb-0">Search any registered patient by entering their name to view complete clinical history, prescriptions, lab scans, and live vitals—no hash code required.</p>
+                        </div>
+                    </div>
+
+                    <!-- Search Input Form -->
+                    <div class="p-3 bg-light rounded-4 border mb-4">
+                        <label class="form-label fw-bold text-dark mb-1">Enter Patient Name:</label>
+                        <div class="input-group mb-2">
+                            <span class="input-group-text bg-white"><i class="bi bi-person-search text-primary"></i></span>
+                            <input type="text" id="docRecordSearchInput" class="form-control form-control-lg border-start-0" placeholder="Type patient name (e.g. Rahul Verma, yogesh)..." onkeydown="if(event.key==='Enter') searchPatientRecordsByName()">
+                            <button class="btn btn-primary btn-lg px-4 fw-semibold" type="button" onclick="searchPatientRecordsByName()">
+                                <i class="bi bi-unlock-fill me-1"></i> Retrieve Medical Records
+                            </button>
+                        </div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="small text-muted fw-semibold">Quick Patients:</span>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-1 px-2 rounded-pill small" onclick="quickFillDoctorPatientSearch('Rahul Verma')">
+                                <i class="bi bi-person-fill me-1"></i>Rahul Verma (ID: 13)
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-primary py-1 px-2 rounded-pill small" onclick="quickFillDoctorPatientSearch('yogesh')">
+                                <i class="bi bi-person-fill me-1"></i>yogesh (ID: 5)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Records Display Container -->
+                    <div id="docPatientRecordsResult">
+                        <div class="p-5 text-center text-muted border rounded-4 bg-light">
+                            <i class="bi bi-person-badge fs-1 text-secondary d-block mb-2"></i>
+                            <h5 class="fw-semibold text-dark">No Patient Selected</h5>
+                            <p class="small text-muted mb-0">Enter a patient's name above to view their comprehensive clinical profile, prescriptions, lab reports, and emergency vitals.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 1: SBAR CLINICAL HANDOVERS (Existing) -->
+            <div class="tab-pane fade show active" id="doc-handovers">
+                <!-- Consultation Management Card -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white">
+                    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-1">Patient Clinical Handover Queue</h4>
+                            <p class="text-muted small mb-0">Inspect AI-generated SBAR handovers, analyze extracted lab biomarkers, and prescribe with real-time allergy cross-checks.</p>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <select class="form-select form-select-sm" id="statusFilter" onchange="filterQueue()">
+                                <option value="all">All Handovers</option>
+                                <option value="pending" selected>Pending Review</option>
+                                <option value="completed">Completed / Prescribed</option>
+                            </select>
+                            <button class="btn btn-outline-primary btn-sm" onclick="loadDoctorConsultations()">
+                                <i class="bi bi-arrow-clockwise"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Queue List -->
+                    <div id="queueContainer" class="row g-3">
+                        <div class="col-12 text-center py-5 text-muted">
+                            <i class="bi bi-inbox fs-1 text-secondary d-block mb-2"></i>
+                            <h6 class="fw-semibold">No Pending Patient Consultations</h6>
+                            <p class="small mb-0">Incoming triage cases and SBAR handovers will appear here.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: IOT TELEMETRY & RPM MONITOR -->
+            <div class="tab-pane fade" id="doc-telemetry">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-1 text-info"><i class="bi bi-smartwatch me-2"></i>Remote Patient Monitoring (RPM) Telemetry</h4>
+                            <p class="text-muted small mb-0">Real-time biometric data stream for admitted and teleconsultation patients.</p>
+                        </div>
+                        <button class="btn btn-outline-info btn-sm fw-semibold" onclick="loadDoctorTelemetry()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Stream
+                        </button>
+                    </div>
+
+                    <!-- Patient Vitals Display Strip -->
+                    <div class="p-3 bg-light rounded-4 mb-4 border">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong class="text-dark" id="docPatientVitalsHeader">Patient Telemetry &bull; No Active Stream Selected</strong>
+                            <span class="badge bg-secondary-subtle text-secondary" id="docTelemetryStatusBadge">Telemetry Standby</span>
+                        </div>
+                        <div class="row g-3 text-center">
+                            <div class="col-md-3">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <small class="text-muted d-block">Blood Pressure</small>
+                                    <h4 class="fw-bold text-dark mb-0" id="docBpVal">--/-- mmHg</h4>
+                                    <span class="badge bg-secondary-subtle text-secondary small mt-1">Pending</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <small class="text-muted d-block">Continuous Glucose</small>
+                                    <h4 class="fw-bold text-secondary mb-0" id="docGlucoseVal">-- mg/dL</h4>
+                                    <span class="badge bg-secondary-subtle text-secondary small mt-1">Pending</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <small class="text-muted d-block">Oxygen SpO2</small>
+                                    <h4 class="fw-bold text-secondary mb-0" id="docSpo2Val">--%</h4>
+                                    <span class="badge bg-secondary-subtle text-secondary small mt-1">Pending</span>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="bg-white p-3 rounded-3 border">
+                                    <small class="text-muted d-block">Heart Rate</small>
+                                    <h4 class="fw-bold text-secondary mb-0" id="docHrVal">-- bpm</h4>
+                                    <span class="badge bg-secondary-subtle text-secondary small mt-1">Pending</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lead-II ECG Waveform Canvas -->
+                    <h6 class="fw-bold text-dark mb-2"><i class="bi bi-activity text-secondary me-1"></i>Synchronized Lead-II ECG Strip:</h6>
+                    <div class="ecg-canvas-container ecg-grid mb-3">
+                        <canvas id="docEcgCanvas" width="900" height="130" style="width: 100%; height: 130px;"></canvas>
+                    </div>
+
+                    <!-- Context-Aware Caregiver Alert Priority Feed -->
+                    <div class="p-3 bg-light rounded-3 border">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="text-dark"><i class="bi bi-bell-fill text-warning me-1"></i> Context-Aware Caregiver Escalation Tier:</strong>
+                            <span class="badge bg-secondary" id="docCaregiverTierBadge">STANDBY</span>
+                        </div>
+                        <p class="small text-muted mb-0" id="docCaregiverStatusText">
+                            Telemetry monitor standby. Live caregiver escalation activates upon real patient vital deviation.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: INBOUND ER & AMBULANCE BOARD -->
+            <div class="tab-pane fade" id="doc-er">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h4 class="fw-bold mb-1 text-danger"><i class="bi bi-hospital me-2"></i>Inbound Emergency ER & Ambulance Telemetry Feed</h4>
+                            <p class="text-muted small mb-0">Live status of approaching emergency ambulances and reserved trauma bay beds.</p>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm fw-semibold" onclick="loadDoctorERFeed()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh ER Feed
+                        </button>
+                    </div>
+
+                    <div id="doctorErFeedContainer" class="d-flex flex-column gap-3">
+                        <div class="p-4 bg-light rounded-3 text-center text-muted">
+                            <i class="bi bi-ambulance fs-2 text-secondary d-block mb-1"></i>
+                            <p class="mb-0">No active inbound emergency dispatches at this moment.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="emergency-mode-card p-4">
+                    <h5 class="fw-bold mb-1 text-dark"><i class="bi bi-person-vcard-fill text-danger me-2"></i>Live Emergency Passport Lookup</h5>
+                    <p class="text-muted small">Opens a read-only emergency profile from the latest authorized records. A clinical purpose is required and the access is audited.</p>
+                    <form class="row g-2 align-items-end" onsubmit="openDoctorLivePassport(event)">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Patient Name or ID</label>
+                            <input type="text" id="erPassportPatientId" class="form-control" placeholder="Enter patient name (e.g. Rahul Verma, yogesh)..." required>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold mb-1">Purpose / reason (min 8 characters)</label>
+                            <input type="text" id="erPassportPurpose" class="form-control" placeholder="Inbound trauma assessment" value="Inbound ER trauma assessment" required minlength="8">
+                        </div>
+                        <div class="col-md-3">
+                            <button type="submit" class="btn btn-danger w-100 fw-semibold"><i class="bi bi-unlock-fill me-1"></i> Open Emergency View</button>
+                        </div>
+                    </form>
+                    <div id="doctorLivePassportBox" class="mt-3"></div>
+                </div>
+            </div>
+
+            <!-- TAB 4: OPD LIVE QUEUE CONSOLE -->
+            <div class="tab-pane fade" id="doc-queue">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h4 class="fw-bold mb-1 text-warning"><i class="bi bi-ticket-perforated-fill me-2"></i>OPD Patient Queue Calling Console</h4>
+                            <p class="text-muted small mb-0">Call waiting patients, view urgency levels, and execute Emergency Priority Bumps (P0).</p>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="loadDoctorQueue()">
+                            <i class="bi bi-arrow-clockwise me-1"></i> Refresh Queue Board
+                        </button>
+                    </div>
+
+                    <div id="doctorQueueBoardContainer" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Token</th>
+                                    <th>Patient Name</th>
+                                    <th>Triage Priority</th>
+                                    <th>Chief Complaint</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-muted">
+                                        <i class="bi bi-ticket-perforated fs-3 text-secondary d-block mb-1"></i>
+                                        No patients currently waiting in OPD queue.
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 5: BLOCKCHAIN AUDIT VERIFIER -->
+            <div class="tab-pane fade" id="doc-blockchain">
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+                        <div>
+                            <h4 class="fw-bold mb-1 text-success"><i class="bi bi-shield-lock-fill me-2"></i>Blockchain Medical Record Audit Trail</h4>
+                            <p class="text-muted small mb-0">Mathematical validation of patient health records to guarantee compliance and anti-tampering.</p>
+                        </div>
+                        <button class="btn btn-success btn-sm fw-semibold" onclick="doctorVerifyBlockchain()">
+                            <i class="bi bi-patch-check-fill me-1"></i> Verify Cryptographic Hashes
+                        </button>
+                    </div>
+
+                    <div id="docBlockchainAlert" class="alert alert-success py-2 small mb-3">
+                        <i class="bi bi-check-circle-fill me-1"></i> <strong>Cryptographic Assurance:</strong> All patient records are cryptographically anchored with SHA-256 Merkle proofs.
+                    </div>
+
+                    <!-- Demonstrable Document Hash Verification Tool -->
+                    <div class="p-3 bg-light rounded-4 border mb-4">
+                        <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-file-earmark-check-fill text-primary me-2"></i>Live Document Hash Verification: Original File &rarr; SHA-256 &rarr; Compare with Ledger</h6>
+                        <p class="small text-muted mb-3">Upload any clinical report or lab document to compute its SHA-256 cryptographic digest and compare against the immutable ledger anchor.</p>
+                        <div class="row g-2 align-items-center">
+                            <div class="col-md-7">
+                                <input type="file" id="docVerifyFileInput" class="form-control form-control-sm" accept=".pdf,.png,.jpg,.jpeg,.txt">
+                            </div>
+                            <div class="col-md-5 d-flex gap-2">
+                                <button class="btn btn-primary btn-sm flex-grow-1" onclick="executeDemonstrableFileVerification()">
+                                    <i class="bi bi-cpu me-1"></i> Verify Document Integrity
+                                </button>
+                                <button class="btn btn-outline-danger btn-sm" onclick="testTamperedDocumentDemonstration()">
+                                    <i class="bi bi-exclamation-octagon me-1"></i> Test Tampered File
+                                </button>
+                            </div>
+                        </div>
+                        <div id="fileVerificationResultBox" class="mt-3 d-none">
+                            <!-- Rendered live via JS -->
+                        </div>
+                    </div>
+
+                    <div id="docBlockchainBlocksContainer" class="d-flex flex-column gap-3">
+                        <div class="p-3 bg-light rounded-3 border-start border-4 border-primary">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-primary">Block #0 &bull; GENESIS</span>
+                                <span class="badge bg-success-subtle text-success"><i class="bi bi-shield-check"></i> Cryptographically Intact</span>
+                            </div>
+                            <div class="small text-muted mb-1 text-truncate"><strong>Block Hash:</strong> <span class="hash-mono text-dark" style="font-size:0.75rem;">f553ce87ebd1e3b2ea073c34f9ea750d326a6a72aa36c95f1aa6ed5f88fbfa48</span></div>
+                            <div class="small text-muted"><strong>HMAC Signature:</strong> Valid Digital Validator Anchor</div>
+                        </div>
+                        <div class="p-3 bg-light rounded-3 border-start border-4 border-success">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-success">Block #1 &bull; LAB_REPORT</span>
+                                <span class="badge bg-success-subtle text-success"><i class="bi bi-shield-check"></i> Cryptographically Intact</span>
+                            </div>
+                            <div class="small text-muted mb-1 text-truncate"><strong>Block Hash:</strong> <span class="hash-mono text-dark" style="font-size:0.75rem;">8133b1e66281c28edbb915b0a902f5e8f7eb66059fb1ad3f9071a853b5bda6a1</span></div>
+                            <div class="small text-muted"><strong>Zero-PHI Integrity Anchor:</strong> Record ID #1 &bull; Merkle Root: <span class="hash-mono text-secondary" style="font-size:0.75rem;">a789e4e553ccc9dc4197d6c8de3f4f7252d540fffab1836a63f3045b665bb871</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- COMPREHENSIVE DARK BLUE MEDICAL CLOUD FOOTER -->
+    <footer class="neurocare-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4 mb-4">
+                
+                <!-- Col 1: Brand, Mission & Security -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="brand-icon shadow-sm" style="width: 42px; height: 42px; background: linear-gradient(135deg, #0d6efd, #0dcaf0);">
+                            <i class="bi bi-heart-pulse-fill text-white fs-5"></i>
+                        </span>
+                        <div>
+                            <span class="fs-4 fw-bold text-white tracking-wide">Neuro<span class="text-info">Care</span></span>
+                            <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 ms-2 small">v3.0 Cloud</span>
+                        </div>
+                    </div>
+                    <p class="small text-light opacity-75 mb-3" style="line-height: 1.6;">
+                        Next-generation intelligent clinical health navigator providing multimodal symptom intelligence, decentralized emergency medical passports, and automated medication safety compliance.
+                    </p>
+                    
+                    <!-- Cloud Architecture & Compliance Badges -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-primary bg-opacity-20 text-info border border-info border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-cloud-check-fill me-1"></i> Render PostgreSQL Cloud DB
+                        </span>
+                        <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-shield-check me-1"></i> HIPAA & GDPR Ready
+                        </span>
+                        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-lock-fill me-1"></i> 256-bit AES & SHA-256
+                        </span>
+                    </div>
+
+                    <!-- Social Presence -->
+                    <div class="d-flex gap-2">
+                        <a href="https://linkedin.com" target="_blank" class="social-icon-btn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                        <a href="https://twitter.com" target="_blank" class="social-icon-btn" title="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+                        <a href="https://instagram.com" target="_blank" class="social-icon-btn" title="Instagram"><i class="bi bi-instagram"></i></a>
+                        <a href="https://github.com" target="_blank" class="social-icon-btn" title="GitHub"><i class="bi bi-github"></i></a>
+                    </div>
+                </div>
+
+                <!-- Col 2: Support Email & Contact Details -->
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold text-white text-uppercase tracking-wider mb-3">
+                        <i class="bi bi-headset text-info me-2"></i>Support & Contact
+                    </h6>
+                    <ul class="list-unstyled small mb-0 d-flex flex-column gap-2 text-light opacity-90">
+                        <li>
+                            <strong class="d-block text-white mb-1"><i class="bi bi-envelope-at-fill text-info me-2"></i>Support Email:</strong>
+                            <a href="mailto:support@neurocare.health" class="text-info fw-semibold text-break">support@neurocare.health</a>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-telephone-fill text-success me-2"></i>24/7 Medical Helpline:</strong>
+                            <a href="tel:+12025550100" class="text-light text-decoration-none">+1 202 555 0100</a>
+                            <span class="text-secondary d-block">Toll-Free: +1 202 555 0110</span>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Innovation Hub & Clinic:</strong>
+                            <span class="text-light opacity-75">NeuroCare Innovation Park, Health City, Bengaluru, Karnataka 560100, India</span>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-clock-history text-warning me-2"></i>Operating Hours:</strong>
+                            <span class="text-light opacity-75">Emergency & Dispatch: 24/7/365<br>OPD Clinics: Mon - Sat 08:00 AM - 08:00 PM IST</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Direct Portal Links & Compliance -->
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold text-white text-uppercase tracking-wider mb-3">
+                        <i class="bi bi-grid-fill text-info me-2"></i>Quick Portals
+                    </h6>
+                    <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                        <li><a href="/patient"><i class="bi bi-chevron-right text-info me-1 small"></i> Patient Health Portal</a></li>
+                        <li><a href="/doctor"><i class="bi bi-chevron-right text-info me-1 small"></i> Doctor Clinical Hub</a></li>
+                        <li><a href="/hospital"><i class="bi bi-chevron-right text-info me-1 small"></i> Hospital Operations</a></li>
+                        <li><a href="/emergency.html" class="text-danger fw-semibold"><i class="bi bi-broadcast text-danger me-1"></i> Rapid SOS Dispatch</a></li>
+                        <li><a href="/"><i class="bi bi-chevron-right text-info me-1 small"></i> Welcome & Sign In</a></li>
+                        <li class="pt-2 border-top border-secondary border-opacity-25 mt-2">
+                            <a href="#" onclick="openDisclaimerModal(); return false;"><i class="bi bi-shield-exclamation text-warning me-1"></i> Medical Disclaimer</a>
+                        </li>
+                        <li>
+                            <a href="#" onclick="openPrivacyModal(); return false;"><i class="bi bi-file-earmark-lock text-info me-1"></i> Privacy Policy</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Interactive Contact Us Form (Saved to Cloud DB) -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="footer-contact-card">
+                        <h6 class="fw-bold text-white mb-2">
+                            <i class="bi bi-chat-left-dots-fill text-info me-1"></i> Contact Us
+                        </h6>
+                        <p class="small text-light opacity-75 mb-3" style="font-size: 0.8rem;">
+                            Direct message our clinical operations team. All messages are recorded in our secure cloud database.
+                        </p>
+                        <form id="footerContactForm" onsubmit="submitFooterContact(event)">
+                            <div class="mb-2">
+                                <input type="text" id="footerContactName" class="form-control form-control-sm footer-input" placeholder="Your Full Name *" required>
+                            </div>
+                            <div class="mb-2">
+                                <input type="email" id="footerContactEmail" class="form-control form-control-sm footer-input" placeholder="Your Email Address *" required>
+                            </div>
+                            <div class="mb-2">
+                                <select id="footerContactSubject" class="form-select form-select-sm footer-input">
+                                    <option value="General Inquiry" selected>General Medical Inquiry</option>
+                                    <option value="Appointment Support">Appointment & Consultation Help</option>
+                                    <option value="Emergency Escalation">Emergency Response Escalation</option>
+                                    <option value="Doctor Partnership">Doctor & Clinic Partnership</option>
+                                    <option value="Technical Support">Technical & Passport Help</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <textarea id="footerContactMessage" class="form-control form-control-sm footer-input" rows="2" placeholder="Your Message or Query *" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-info btn-sm w-100 fw-bold" id="footerContactBtn">
+                                <i class="bi bi-send-fill me-1"></i> Send to Support
+                            </button>
+                            <div id="footerContactStatus" class="small mt-2 d-none"></div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Bottom Line -->
+            <div class="border-top border-secondary border-opacity-25 pt-3 mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2 text-secondary small">
+                <div>
+                    &copy; 2026 <strong>NeuroCare Health Navigator</strong> &bull; All Rights Reserved. Sovereign Health Passport & Multimodal Telemedicine.
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="d-inline-flex align-items-center gap-1 text-success small">
+                        <span class="spinner-grow spinner-grow-sm text-success" style="width: 8px; height: 8px;" role="status"></span>
+                        Cloud PostgreSQL: Synced
+                    </span>
+                    <a href="#top" class="text-secondary text-decoration-none" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
+                        <i class="bi bi-arrow-up-circle-fill me-1 text-info"></i> Back to Top
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+
+    <!-- Review & Prescribe Modal -->
+    <div class="modal fade" id="reviewModal" tabindex="-1">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header border-bottom">
+                    <div>
+                        <h5 class="modal-title fw-bold" id="reviewPatientTitle">Clinical Handover Review: Yogesh</h5>
+                        <small class="text-muted" id="reviewConsultSubtitle">Active Patient Consultation</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-4">
+                        <!-- Left Column: SBAR Handover & Extracted Biomarkers -->
+                        <div class="col-lg-6 border-end">
+                            <h6 class="fw-bold text-primary mb-3"><i class="bi bi-file-medical-fill me-1"></i> AI Clinical Handover (SBAR)</h6>
+                            
+                            <!-- SBAR Structured Box -->
+                            <div class="card sbar-card p-3 mb-3">
+                                <!-- Situation -->
+                                <div class="mb-2">
+                                    <div class="sbar-section-title text-primary"><span class="sbar-letter sbar-letter-s">S</span> Situation</div>
+                                    <div class="ps-4 small text-dark" id="caseSituation">Chief Complaint: High fever for 3 days.</div>
+                                </div>
+                                <!-- Background -->
+                                <div class="mb-2">
+                                    <div class="sbar-section-title text-secondary"><span class="sbar-letter sbar-letter-b">B</span> Background & Chronic Profile</div>
+                                    <div class="ps-4 small text-dark" id="caseBackground">Age: 48. Pre-existing Diabetes, Penicillin Allergy.</div>
+                                </div>
+                                <!-- Assessment -->
+                                <div class="mb-2">
+                                    <div class="sbar-section-title text-warning"><span class="sbar-letter sbar-letter-a">A</span> AI Assessment & Triage</div>
+                                    <div class="ps-4 small text-dark" id="caseAssessment">Suspected Pneumonia (96.5% match).</div>
+                                </div>
+                                <!-- Recommendation -->
+                                <div>
+                                    <div class="sbar-section-title text-success"><span class="sbar-letter sbar-letter-r">R</span> Clinician Inquiries</div>
+                                    <div class="ps-4 small text-dark" id="caseRecommendation">Auscultation & sputum culture.</div>
+                                </div>
+                            </div>
+
+                            <!-- "Why Did AI Decide This?" Explainable Health Decision Map -->
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-diagram-3-fill text-primary me-1"></i> Explainable Health Decision Map (XAI)</h6>
+                            <div class="p-3 bg-light rounded-3 border mb-3 small" id="caseDecisionMapBox">
+                                <div id="caseDecisionMapBars" class="d-flex flex-column gap-1 mb-2">
+                                    <span class="text-muted">Loading feature attribution weights...</span>
+                                </div>
+                                <div id="caseMissingParams" class="small text-muted"></div>
+                            </div>
+
+                            <!-- Extracted Lab Biomarkers & Radiology -->
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-activity text-danger me-1"></i> Extracted Biomarkers & Imaging Findings</h6>
+                            <div id="caseBiomarkersBox" class="p-3 bg-light rounded-3 border mb-3 small">
+                                <p class="text-muted mb-0">No scans attached to this case.</p>
+                            </div>
+
+                            <!-- Uploaded Scan Attachments -->
+                            <h6 class="fw-bold text-dark mb-2"><i class="bi bi-paperclip me-1"></i> Uploaded Scans / Documents</h6>
+                            <div id="caseReportsContainer" class="d-flex flex-column gap-2"></div>
+                        </div>
+
+                        <!-- Right Column: Digital Prescription & Safety Engine -->
+                        <div class="col-lg-6">
+                            <h6 class="fw-bold text-success mb-3"><i class="bi bi-prescription2 me-1"></i> Digital Prescription & Medication Safety</h6>
+
+                            <!-- Safety Warning Banner (Live Reactive) -->
+                            <div id="safetyAlertBanner" class="alert alert-danger d-none py-2 small mb-3">
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i> <strong>Critical Drug Safety Alert:</strong>
+                                <div id="safetyAlertDetails" class="mt-1"></div>
+                            </div>
+
+                            <form id="prescribeForm" onsubmit="submitPrescription(event)">
+                                <input type="hidden" id="prescribeConsultId">
+                                <input type="hidden" id="originalAiPrediction">
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Confirmed Clinical Diagnosis</label>
+                                    <input type="text" id="finalDiagnosis" class="form-control" placeholder="e.g. Acute Bacterial Pneumonia" required oninput="checkDoctorAiDivergence()">
+                                </div>
+
+                                <!-- Clinician-AI Disagreement Alert & Classification -->
+                                <div id="disagreementAlertBox" class="alert alert-warning py-2 px-3 small rounded-3 d-none mb-3">
+                                    <div class="d-flex align-items-center justify-content-between mb-2">
+                                        <strong class="text-danger"><i class="bi bi-arrows-angle-expand me-1"></i> Clinician-AI Disagreement Detected</strong>
+                                        <span class="badge bg-warning text-dark">Will Record Discrepancy</span>
+                                    </div>
+                                    <p class="mb-2">Your confirmed diagnosis differs from the AI prediction (<span id="aiPredictedLabel" class="fw-bold">Pneumonia</span>). Please classify this divergence to improve the model:</p>
+                                    <div class="mb-2">
+                                        <label class="form-label fw-semibold mb-1">Discrepancy Taxonomy Category</label>
+                                        <select id="discrepancyCategorySelect" class="form-select form-select-sm">
+                                            <option value="PHYSICAL_EXAM_OVERRIDE">Bedside Physical Exam Override (Auscultation / Palpation)</option>
+                                            <option value="ATYPICAL_PRESENTATION">Atypical Clinical Presentation (Non-standard symptoms)</option>
+                                            <option value="EPIDEMIOLOGICAL_CONTEXT">Epidemiological Outbreak Context (Local surge)</option>
+                                            <option value="RISK_AVERSION_SAFETY_UPGRADE">Risk-Aversion Safety Upgrade (Prevent occult compromise)</option>
+                                            <option value="LAB_IMAGING_DISCORDANCE">Lab/Imaging Findings Discordant with Questionnaire</option>
+                                            <option value="INCOMPLETE_SYMPTOM_CAPTURE">Incomplete Digital Symptom Capture</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-1">
+                                        <label class="form-label fw-semibold mb-1">Clinical Override Rationale</label>
+                                        <textarea id="doctorRationaleText" class="form-control form-control-sm" rows="2" placeholder="Specify why clinical examination or evidence required superseding AI recommendation..."></textarea>
+                                    </div>
+                                </div>
+
+                                <!-- Dynamic Medicines Builder -->
+                                <div class="mb-3">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label small fw-semibold mb-0">Prescribed Medications</label>
+                                        <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="addMedicineRow()">
+                                            <i class="bi bi-plus-lg"></i> Add Medicine
+                                        </button>
+                                    </div>
+                                    <div id="medicineRowsContainer" class="d-flex flex-column gap-2">
+                                        <!-- Dynamic medicine rows injected here -->
+                                    </div>
+                                    <div class="mt-2 text-end">
+                                        <button type="button" class="btn btn-link btn-sm text-decoration-none" onclick="triggerSafetyCheck()">
+                                            <i class="bi bi-shield-check"></i> Test Drug Allergies & Safety
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-semibold">Medical Advice / Instructions</label>
+                                    <textarea id="generalAdvice" class="form-control" rows="3" placeholder="e.g. Complete antibiotic course. Hydrate with warm fluids. If oxygen saturation falls below 94%, report to ER." required></textarea>
+                                </div>
+
+                                <div class="row g-3 mb-4">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Follow-Up Review (Days)</label>
+                                        <input type="number" id="followUpDays" class="form-control" value="7" min="1" max="60">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold">Attending Physician</label>
+                                        <input type="text" id="prescribeDoctorName" class="form-control" readonly>
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-end gap-2">
+                                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                                    <button type="submit" class="btn btn-success px-4 fw-semibold" id="issuePrescBtn">
+                                        <i class="bi bi-check-circle-fill me-1"></i> Sign & Issue Prescription
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scan Image Preview Modal -->
+    <div class="modal fade" id="docImageModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content border-0 shadow-lg bg-dark text-white rounded-4 overflow-hidden">
+                <div class="modal-header border-secondary">
+                    <h6 class="modal-title" id="docImageTitle">Scan Viewer</h6>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center p-2">
+                    <img id="docPreviewImg" src="" alt="Medical Scan" class="img-fluid rounded" style="max-height: 80vh;">
+                </div>
+            </div>
+    <!-- Emergency Break-Glass Unconsented Override Modal (Item 8 in Spec) -->
+    <div class="modal fade" id="docBreakGlassModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-slash-fill me-2"></i>Emergency Break-Glass Clinical Override</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-danger py-2 small mb-3">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                        <strong>CRITICAL LEGAL & AUDIT PROTOCOL:</strong> Break-glass access grants immediate unconsented decryption of emergency medical records. This event will be permanently written to the patient's blockchain ledger with your physician ID and hospital bay.
+                    </div>
+
+                    <form id="docBreakGlassForm" onsubmit="executeDoctorBreakGlass(event)">
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Select Target Patient</label>
+                                <select id="bgPatientSelect" class="form-select" onchange="syncBreakGlassPatientSelect(this.value)">
+                                    <option value="5">yogesh (ID: 5)</option>
+                                    <option value="13">Rahul Verma (ID: 13)</option>
+                                </select>
+                                <input type="hidden" id="bgPatientId" value="5">
+                                <small class="text-muted d-block mt-1" id="bgPatientSelectedText"><i class="bi bi-person-check me-1"></i>Active Patient ID: <strong>5</strong></small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold">Emergency Location / Department</label>
+                                <input type="text" id="bgHospital" class="form-control" value="Apex Super-Specialty ER Trauma Bay 1" required>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-bold mb-0">Mandatory Clinical Justification Reason (Required):</label>
+                                <span class="badge bg-danger-subtle text-danger" style="font-size:0.7rem;">Minimum 10 Characters</span>
+                            </div>
+                            <div class="mb-2 d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 rounded-pill" onclick="document.getElementById('bgJustification').value='Unconscious polytrauma victim, GCS < 8, acute hypotension. Immediate allergy, blood group and cross-match verification required.'">Unconscious / GCS &lt; 8</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 rounded-pill" onclick="document.getElementById('bgJustification').value='Severe anaphylactic shock with acute respiratory compromise. Immediate steroid and epinephrine contraindication review required.'">Anaphylaxis / Shock</button>
+                                <button type="button" class="btn btn-xs btn-outline-danger py-0 px-2 rounded-pill" onclick="document.getElementById('bgJustification').value='Cardiac arrest resuscitated in ER trauma bay. Urgent antiarrhythmic drug interaction and telemetry history check.'">Cardiac Arrest / Code Blue</button>
+                            </div>
+                            <textarea id="bgJustification" class="form-control" rows="2" placeholder="e.g. Unconscious polytrauma victim, GCS 7, acute hypotension, unable to obtain verbal consent. Immediate allergy and cross-match verification required." required></textarea>
+                            <small class="text-secondary">Mandatory clinical justification will be permanently written to the immutable blockchain audit trail.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold d-block">Emergency Data Scope Requested:</label>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="bgScopeAllergies" checked disabled>
+                                <label class="form-check-label small" for="bgScopeAllergies">Blood Group & Anaphylactic Allergies</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="bgScopeMeds" checked>
+                                <label class="form-check-label small" for="bgScopeMeds">Active Medications & Vitals</label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="checkbox" id="bgScopeCardio" checked>
+                                <label class="form-check-label small" for="bgScopeCardio">Cardiovascular / Trauma Baseline</label>
+                            </div>
+                        </div>
+
+                        <div id="bgOutputResult" class="d-none p-3 bg-light rounded-3 border mb-3">
+                            <!-- Injected after override execution -->
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-danger fw-semibold px-4" id="btnSubmitBreakGlass">
+                                <i class="bi bi-shield-slash-fill me-1"></i> Authorize & Decrypt Records
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor License Verification Modal (Item 12 in Spec) -->
+    <div class="modal fade" id="docLicenseModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-patch-check-fill me-2"></i>Medical License & Credential Verification</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 text-center">
+                    <div class="rounded-circle bg-success-subtle text-success mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px; font-size: 2.2rem;">
+                        <i class="bi bi-shield-check"></i>
+                    </div>
+                    <h5 class="fw-bold mb-1">Dr. Yogeshwaran, MBBS, MD</h5>
+                    <span class="badge bg-success-subtle text-success fs-6 mb-3">ACTIVE &amp; VERIFIED REGISTRATION</span>
+
+                    <div class="p-3 bg-light rounded-3 border text-start small mb-3">
+                        <div class="mb-1"><strong>Registration License:</strong> <code class="text-dark">NMC-2024-98104</code></div>
+                        <div class="mb-1"><strong>Regulatory Authority:</strong> National Medical Commission (NMC)</div>
+                        <div class="mb-1"><strong>Primary Specialty:</strong> Gastroenterologist &amp; Physician</div>
+                        <div class="mb-1"><strong>Hospital Clearance:</strong> NeuroCare Multi-Specialty Health Center</div>
+                        <div class="mb-1"><strong>Verification Status:</strong> <span class="text-success fw-bold">✓ Valid &amp; Active</span></div>
+                        <div><strong>Cryptographic Seal:</strong> <code class="text-primary small">NMC-SIG-YOGESH-RSA2048-VALID</code></div>
+                    </div>
+
+                    <button type="button" class="btn btn-outline-success btn-sm w-100" data-bs-dismiss="modal">
+                        Close Verification View
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Doctor Granular Consent Request Modal (Doctor Side) -->
+    <div class="modal fade" id="docRequestConsentModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-key-fill me-2"></i>Request Patient Health Consent</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <form id="docRequestConsentForm" onsubmit="submitDoctorConsentRequest(event)">
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Select Target Patient:</label>
+                            <select id="docReqPatientSelect" class="form-select" onchange="syncConsentRequestPatientSelect(this.value)">
+                                <option value="5">yogesh (ID: 5)</option>
+                                <option value="13">Rahul Verma (ID: 13)</option>
+                            </select>
+                            <input type="hidden" id="docReqPatientId" value="5">
+                            <small class="text-muted d-block mt-1" id="docReqPatientSelectedText"><i class="bi bi-person-check me-1"></i>Target Patient ID: <strong>5</strong></small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Clinical Purpose:</label>
+                            <div class="mb-2 d-flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill" onclick="document.getElementById('docReqPurpose').value='Comprehensive Clinical Consultation & Diagnostic Workup'">General Consultation</button>
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill" onclick="document.getElementById('docReqPurpose').value='Pre-Operative Anesthesia Clearance & Cardiac Risk Workup'">Pre-Op Clearance</button>
+                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-2 rounded-pill" onclick="document.getElementById('docReqPurpose').value='Longitudinal Chronic Glycemic & Hypertension Surveillance'">Chronic Surveillance</button>
+                            </div>
+                            <input type="text" id="docReqPurpose" class="form-control" value="Comprehensive Clinical Consultation & Diagnostic Workup" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold d-block">Requested Record Scopes:</label>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="dreqHistory" checked>
+                                <label class="form-check-label small" for="dreqHistory">Medical History & Prior Consultations</label>
+                            </div>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="dreqLabs" checked>
+                                <label class="form-check-label small" for="dreqLabs">Laboratory Reports & Radiology Scans</label>
+                            </div>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="dreqMental">
+                                <label class="form-check-label small text-muted" for="dreqMental">Mental Health Notes (Requires elevated consent)</label>
+                            </div>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="checkbox" id="dreqGenetic">
+                                <label class="form-check-label small text-muted" for="dreqGenetic">Genomic / Genetic Sequencing</label>
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label small fw-bold">Requested Duration:</label>
+                            <select id="docReqHours" class="form-select">
+                                <option value="24" selected>24 Hours (Appointment Window)</option>
+                                <option value="168">7 Days (Care Plan & Follow-Up)</option>
+                                <option value="8760">365 Days (Longitudinal Monitoring)</option>
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold" id="btnSubmitDocReq">
+                            <i class="bi bi-send-fill me-1"></i> Send Granular Consent Request to Patient
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Medical Disclaimer Modal -->
+    <div class="modal fade" id="medicalDisclaimerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-bottom">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-exclamation text-warning me-2"></i>Medical & Clinical Disclaimer</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-dark">
+                    <p><strong>1. Decision Support, Not Replacement for Medical Advice:</strong> NeuroCare AI algorithms and predictive triage provide clinical decision assistance and risk stratification. They are NOT a substitute for professional clinical diagnosis, emergency department triage, or personalized treatment from a licensed physician.</p>
+                    <p><strong>2. Immediate Emergency Protocol:</strong> If you or anyone around you is experiencing life-threatening symptoms (such as acute crushing chest pain, difficulty breathing, sudden stroke-like weakness, or severe hemorrhage), immediately call local emergency services (112, 911, or +1 202 555 0100) or proceed to the nearest trauma emergency center.</p>
+                    <p class="mb-0"><strong>3. Prescriptions & Medication:</strong> All prescriptions and drug interaction checks must be reviewed and countersigned by an attending licensed clinician.</p>
+                </div>
+                <div class="modal-footer bg-light p-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+    <div class="modal fade" id="privacyPolicyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-bottom">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-lock text-info me-2"></i>Privacy & Sovereign Health Data Policy</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-dark">
+                    <p><strong>1. Sovereign Data Ownership:</strong> In accordance with HIPAA, GDPR, and Digital Personal Data Protection standards, you retain complete sovereign ownership of your medical records, vitals, and diagnostic histories.</p>
+                    <p><strong>2. Cloud Database Security:</strong> All patient profiles and clinical records are stored in enterprise-grade Cloud PostgreSQL with AES-256 encryption at rest and TLS 1.3 in transit.</p>
+                    <p class="mb-0"><strong>3. Revocable Blockchain Consent:</strong> You have full control over who accesses your medical records. Any consent granted to doctors, researchers, or insurers can be instantly revoked with 1 tap from your Blockchain Consent Matrix.</p>
+                </div>
+                <div class="modal-footer bg-light p-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle & Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script src="/static/js/doctor.js?v=20261116_v1"></script>
+</body>
+</html>

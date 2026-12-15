@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroCare | Intelligent Health Passport & Medical Portal</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .hero-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0d47a1 100%);
+            color: #ffffff;
+            min-height: calc(100vh - 70px);
+        }
+        .auth-card {
+            background: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.25);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .role-tab-btn {
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        .role-tab-btn.active {
+            background-color: #0d6efd !important;
+            color: #ffffff !important;
+            box-shadow: 0 4px 12px rgba(13, 110, 253, 0.35);
+        }
+        .quick-portal-btn {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            border-radius: 14px;
+        }
+        .quick-portal-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.15);
+        }
+        .emergency-pill-glow {
+            border: 2px solid #ef4444;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.3);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-custom sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center gap-2 fw-bold text-primary" href="/">
+                <span class="brand-icon"><i class="bi bi-heart-pulse-fill"></i></span>
+                <span>NeuroCare</span>
+                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 fs-7">Health Passport</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navMenu">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-4">
+                    <li class="nav-item"><a class="nav-link active" href="/"><i class="bi bi-house-door me-1"></i> Home</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/patient"><i class="bi bi-person-circle me-1"></i> Patient Portal</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/doctor"><i class="bi bi-hospital me-1"></i> Doctor Portal</a></li>
+                    <li class="nav-item"><a class="nav-link" href="/hospital"><i class="bi bi-building me-1"></i> Hospital & Lab</a></li>
+                </ul>
+                <div class="d-flex align-items-center gap-2" id="navAuthArea">
+                    <button class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="switchToAuthMode('login')">
+                        <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                    </button>
+                    <button class="btn btn-primary btn-sm rounded-pill px-3" onclick="switchToAuthMode('register')">
+                        <i class="bi bi-person-plus me-1"></i> Register
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- DIRECT FIRST-VIEW AUTHENTICATION & PORTAL HUB (Hero Section) -->
+    <section class="hero-banner d-flex align-items-center py-5">
+        <div class="container py-3">
+            <div class="row align-items-center g-5">
+                
+                <!-- Left: Portal Introduction & Instant Routing -->
+                <div class="col-lg-6 text-white">
+                    <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-50 px-3 py-2 rounded-pill mb-3 fs-6">
+                        <i class="bi bi-shield-lock-fill me-1"></i> Smart Healthcare Navigator
+                    </span>
+                    <h1 class="display-4 fw-bold lh-sm mb-3">
+                        Welcome to <span class="text-info">NeuroCare</span>
+                    </h1>
+                    <p class="lead text-light opacity-90 mb-4 fs-5">
+                        Your intelligent personal health passport with multimodal symptom assessment, broad specialty diagnosis, emergency response, and automated medication reminders.
+                    </p>
+
+                    <!-- Direct Fast-Access Portal Tiles -->
+                    <div class="row g-3 mb-4">
+                        <div class="col-sm-6">
+                            <a href="/patient" class="card p-3 text-decoration-none bg-dark bg-opacity-50 border border-secondary border-opacity-50 text-white quick-portal-btn h-100">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-primary p-3 text-white">
+                                        <i class="bi bi-person-vcard-fill fs-4"></i>
+                                    </div>
+                                    <div>
+                                        <strong class="d-block text-white">Patient Portal</strong>
+                                        <small class="text-light opacity-75">Symptom AI, Passport & Meds</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                        <div class="col-sm-6">
+                            <a href="/doctor" class="card p-3 text-decoration-none bg-dark bg-opacity-50 border border-secondary border-opacity-50 text-white quick-portal-btn h-100">
+                                <div class="d-flex align-items-center gap-3">
+                                    <div class="rounded-circle bg-info p-3 text-white">
+                                        <i class="bi bi-hospital fs-4"></i>
+                                    </div>
+                                    <div>
+                                        <strong class="d-block text-white">Doctor Portal</strong>
+                                        <small class="text-light opacity-75">Clinical Review & Prescriptions</small>
+                                    </div>
+                                </div>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Emergency SOS Badge -->
+                    <div class="p-3 rounded-4 bg-danger bg-opacity-20 border border-danger border-opacity-50 d-flex align-items-center justify-content-between flex-wrap gap-3 emergency-pill-glow">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="bi bi-qr-code-scan fs-3 text-danger"></i>
+                            <div>
+                                <small class="text-uppercase text-danger fw-bold d-block" style="font-size: 0.72rem;">Emergency Response:</small>
+                                <span class="small text-white">Direct QR scan unlocks vital blood group and emergency care telemetry</span>
+                            </div>
+                        </div>
+                        <a href="/patient#tab-emergency" class="btn btn-sm btn-danger text-nowrap rounded-pill px-3">
+                            <i class="bi bi-lightning-charge-fill"></i> View SOS Card
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right: Dedicated Direct Sign In & Sign Up Interface -->
+                <div class="col-lg-6">
+                    <div class="card auth-card text-dark p-4 p-md-5">
+                        
+                        <!-- Tab Switcher: Sign In vs Register -->
+                        <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                            <ul class="nav nav-pills gap-2" id="authModeTabs">
+                                <li class="nav-item">
+                                    <button class="nav-link active fw-bold px-4 py-2 role-tab-btn" id="btnAuthSignIn" onclick="switchToAuthMode('login')">
+                                        <i class="bi bi-box-arrow-in-right me-1"></i> Sign In
+                                    </button>
+                                </li>
+                                <li class="nav-item">
+                                    <button class="nav-link fw-bold px-4 py-2 role-tab-btn text-secondary" id="btnAuthRegister" onclick="switchToAuthMode('register')">
+                                        <i class="bi bi-person-plus me-1"></i> Create Account
+                                    </button>
+                                </li>
+                            </ul>
+                            <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                <i class="bi bi-shield-check"></i> SSL Secure
+                            </span>
+                        </div>
+
+                        <!-- 1. SIGN IN FORM -->
+                        <div id="authFormSignIn">
+                            <div class="alert alert-danger d-none py-2 small" id="loginAlert"></div>
+                            
+                            <form id="directLoginForm" onsubmit="handleDirectLogin(event)">
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Email Address</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
+                                        <input type="email" class="form-control" id="loginEmail" placeholder="Enter your email" required autocomplete="email">
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Password</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-light"><i class="bi bi-key"></i></span>
+                                        <input type="password" class="form-control" id="loginPassword" placeholder="Enter your password" required autocomplete="current-password">
+                                    </div>
+                                </div>
+
+                                <div class="d-flex justify-content-between align-items-center mb-4">
+                                    <div class="form-check">
+                                        <input type="checkbox" class="form-check-input" id="rememberMe" checked>
+                                        <label class="form-check-label small text-muted" for="rememberMe">Remember me</label>
+                                    </div>
+                                    <a href="javascript:void(0)" class="small text-decoration-none text-primary" onclick="alert('Please contact your administrator to reset your password.')">Forgot Password?</a>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-3 shadow-sm mb-3" id="loginSubmitBtn">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i> Sign In to NeuroCare
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- 2. REGISTER FORM -->
+                        <div id="authFormRegister" class="d-none">
+                            <div class="alert alert-danger d-none py-2 small" id="registerAlert"></div>
+                            
+                            <form id="directRegisterForm" onsubmit="handleDirectRegister(event)">
+                                <div class="row g-2 mb-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold text-secondary">Full Name</label>
+                                        <input type="text" class="form-control" id="regName" placeholder="e.g. John Smith" required>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-bold text-secondary">Phone (for WhatsApp Reminders)</label>
+                                        <input type="tel" class="form-control" id="regPhone" placeholder="+91 2025550110" required>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label small fw-bold text-secondary">Email Address</label>
+                                    <input type="email" class="form-control" id="regEmail" placeholder="name@domain.com" required autocomplete="email">
+                                </div>
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-secondary">Password</label>
+                                    <input type="password" class="form-control" id="regPassword" placeholder="Minimum 6 characters" required autocomplete="new-password">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label small fw-bold text-secondary d-block">Account Type</label>
+                                    <div class="d-flex gap-4">
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="accountRole" id="rolePatient" value="patient" checked onchange="toggleRegDoctorFields()">
+                                            <label class="form-check-label small fw-semibold" for="rolePatient">
+                                                <i class="bi bi-person text-primary"></i> Patient
+                                            </label>
+                                        </div>
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="radio" name="accountRole" id="roleDoctor" value="doctor" onchange="toggleRegDoctorFields()">
+                                            <label class="form-check-label small fw-semibold" for="roleDoctor">
+                                                <i class="bi bi-hospital text-info"></i> Medical Doctor
+                                            </label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="regDoctorFields" class="d-none p-3 bg-light rounded-3 mb-3 border">
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold">Specialization</label>
+                                        <input type="text" class="form-control form-control-sm" id="regSpecialization" placeholder="e.g. Gastroenterologist, Pulmonologist, Cardiologist">
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label small fw-bold">Medical Council License Number</label>
+                                        <input type="text" class="form-control form-control-sm" id="regLicense" placeholder="e.g. NMC-2024-9810">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-success w-100 py-2 fw-bold rounded-3 shadow-sm" id="registerSubmitBtn">
+                                    <i class="bi bi-person-check-fill me-1"></i> Register & Create Health Passport
+                                </button>
+                            </form>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- COMPREHENSIVE DARK BLUE MEDICAL CLOUD FOOTER -->
+    <footer class="neurocare-footer pt-5 pb-4 mt-5">
+        <div class="container">
+            <div class="row g-4 mb-4">
+                
+                <!-- Col 1: Brand, Mission & Security -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="brand-icon shadow-sm" style="width: 42px; height: 42px; background: linear-gradient(135deg, #0d6efd, #0dcaf0);">
+                            <i class="bi bi-heart-pulse-fill text-white fs-5"></i>
+                        </span>
+                        <div>
+                            <span class="fs-4 fw-bold text-white tracking-wide">Neuro<span class="text-info">Care</span></span>
+                            <span class="badge bg-info bg-opacity-25 text-info border border-info border-opacity-25 ms-2 small">v3.0 Cloud</span>
+                        </div>
+                    </div>
+                    <p class="small text-light opacity-75 mb-3" style="line-height: 1.6;">
+                        Next-generation intelligent clinical health navigator providing multimodal symptom intelligence, decentralized emergency medical passports, and automated medication safety compliance.
+                    </p>
+                    
+                    <!-- Cloud Architecture & Compliance Badges -->
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="badge bg-primary bg-opacity-20 text-info border border-info border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-cloud-check-fill me-1"></i> Render PostgreSQL Cloud DB
+                        </span>
+                        <span class="badge bg-success bg-opacity-20 text-success border border-success border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-shield-check me-1"></i> HIPAA & GDPR Ready
+                        </span>
+                        <span class="badge bg-secondary bg-opacity-25 text-light border border-secondary border-opacity-25 py-2 px-2 small">
+                            <i class="bi bi-lock-fill me-1"></i> 256-bit AES & SHA-256
+                        </span>
+                    </div>
+
+                    <!-- Social Presence -->
+                    <div class="d-flex gap-2">
+                        <a href="https://linkedin.com" target="_blank" class="social-icon-btn" title="LinkedIn"><i class="bi bi-linkedin"></i></a>
+                        <a href="https://twitter.com" target="_blank" class="social-icon-btn" title="X (Twitter)"><i class="bi bi-twitter-x"></i></a>
+                        <a href="https://instagram.com" target="_blank" class="social-icon-btn" title="Instagram"><i class="bi bi-instagram"></i></a>
+                        <a href="https://github.com" target="_blank" class="social-icon-btn" title="GitHub"><i class="bi bi-github"></i></a>
+                    </div>
+                </div>
+
+                <!-- Col 2: Support Email & Contact Details -->
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="fw-bold text-white text-uppercase tracking-wider mb-3">
+                        <i class="bi bi-headset text-info me-2"></i>Support & Contact
+                    </h6>
+                    <ul class="list-unstyled small mb-0 d-flex flex-column gap-2 text-light opacity-90">
+                        <li>
+                            <strong class="d-block text-white mb-1"><i class="bi bi-envelope-at-fill text-info me-2"></i>Support Email:</strong>
+                            <a href="mailto:support@neurocare.health" class="text-info fw-semibold text-break">support@neurocare.health</a>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-telephone-fill text-success me-2"></i>24/7 Medical Helpline:</strong>
+                            <a href="tel:+12025550100" class="text-light text-decoration-none">+1 202 555 0100</a>
+                            <span class="text-secondary d-block">Toll-Free: +1 202 555 0110</span>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Innovation Hub & Clinic:</strong>
+                            <span class="text-light opacity-75">NeuroCare Innovation Park, Health City, Bengaluru, Karnataka 560100, India</span>
+                        </li>
+                        <li class="pt-1">
+                            <strong class="d-block text-white mb-1"><i class="bi bi-clock-history text-warning me-2"></i>Operating Hours:</strong>
+                            <span class="text-light opacity-75">Emergency & Dispatch: 24/7/365<br>OPD Clinics: Mon - Sat 08:00 AM - 08:00 PM IST</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Col 3: Direct Portal Links & Compliance -->
+                <div class="col-lg-2 col-md-6">
+                    <h6 class="fw-bold text-white text-uppercase tracking-wider mb-3">
+                        <i class="bi bi-grid-fill text-info me-2"></i>Quick Portals
+                    </h6>
+                    <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
+                        <li><a href="/patient"><i class="bi bi-chevron-right text-info me-1 small"></i> Patient Health Portal</a></li>
+                        <li><a href="/doctor"><i class="bi bi-chevron-right text-info me-1 small"></i> Doctor Clinical Hub</a></li>
+                        <li><a href="/hospital"><i class="bi bi-chevron-right text-info me-1 small"></i> Hospital Operations</a></li>
+                        <li><a href="/emergency.html" class="text-danger fw-semibold"><i class="bi bi-broadcast text-danger me-1"></i> Rapid SOS Dispatch</a></li>
+                        <li><a href="/"><i class="bi bi-chevron-right text-info me-1 small"></i> Welcome & Sign In</a></li>
+                        <li class="pt-2 border-top border-secondary border-opacity-25 mt-2">
+                            <a href="#" onclick="openDisclaimerModal(); return false;"><i class="bi bi-shield-exclamation text-warning me-1"></i> Medical Disclaimer</a>
+                        </li>
+                        <li>
+                            <a href="#" onclick="openPrivacyModal(); return false;"><i class="bi bi-file-earmark-lock text-info me-1"></i> Privacy Policy</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Col 4: Interactive Contact Us Form (Saved to Cloud DB) -->
+                <div class="col-lg-3 col-md-6">
+                    <div class="footer-contact-card">
+                        <h6 class="fw-bold text-white mb-2">
+                            <i class="bi bi-chat-left-dots-fill text-info me-1"></i> Contact Us
+                        </h6>
+                        <p class="small text-light opacity-75 mb-3" style="font-size: 0.8rem;">
+                            Direct message our clinical operations team. All messages are recorded in our secure cloud database.
+                        </p>
+                        <form id="footerContactForm" onsubmit="submitFooterContact(event)">
+                            <div class="mb-2">
+                                <input type="text" id="footerContactName" class="form-control form-control-sm footer-input" placeholder="Your Full Name *" required>
+                            </div>
+                            <div class="mb-2">
+                                <input type="email" id="footerContactEmail" class="form-control form-control-sm footer-input" placeholder="Your Email Address *" required>
+                            </div>
+                            <div class="mb-2">
+                                <select id="footerContactSubject" class="form-select form-select-sm footer-input">
+                                    <option value="General Inquiry" selected>General Medical Inquiry</option>
+                                    <option value="Appointment Support">Appointment & Consultation Help</option>
+                                    <option value="Emergency Escalation">Emergency Response Escalation</option>
+                                    <option value="Doctor Partnership">Doctor & Clinic Partnership</option>
+                                    <option value="Technical Support">Technical & Passport Help</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <textarea id="footerContactMessage" class="form-control form-control-sm footer-input" rows="2" placeholder="Your Message or Query *" required></textarea>
+                            </div>
+                            <button type="submit" class="btn btn-info btn-sm w-100 fw-bold" id="footerContactBtn">
+                                <i class="bi bi-send-fill me-1"></i> Send to Support
+                            </button>
+                            <div id="footerContactStatus" class="small mt-2 d-none"></div>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Bottom Line -->
+            <div class="border-top border-secondary border-opacity-25 pt-3 mt-2 d-flex justify-content-between align-items-center flex-wrap gap-2 text-secondary small">
+                <div>
+                    &copy; 2026 <strong>NeuroCare Health Navigator</strong> &bull; All Rights Reserved. Sovereign Health Passport & Multimodal Telemedicine.
+                </div>
+                <div class="d-flex align-items-center gap-3">
+                    <span class="d-inline-flex align-items-center gap-1 text-success small">
+                        <span class="spinner-grow spinner-grow-sm text-success" style="width: 8px; height: 8px;" role="status"></span>
+                        Cloud PostgreSQL: Synced
+                    </span>
+                    <a href="#top" class="text-secondary text-decoration-none" onclick="window.scrollTo({top: 0, behavior: 'smooth'}); return false;">
+                        <i class="bi bi-arrow-up-circle-fill me-1 text-info"></i> Back to Top
+                    </a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Medical Disclaimer Modal -->
+    <div class="modal fade" id="medicalDisclaimerModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-bottom">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-shield-exclamation text-warning me-2"></i>Medical & Clinical Disclaimer</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-dark">
+                    <p><strong>1. Decision Support, Not Replacement for Medical Advice:</strong> NeuroCare AI algorithms and predictive triage provide clinical decision assistance and risk stratification. They are NOT a substitute for professional clinical diagnosis, emergency department triage, or personalized treatment from a licensed physician.</p>
+                    <p><strong>2. Immediate Emergency Protocol:</strong> If you or anyone around you is experiencing life-threatening symptoms (such as acute crushing chest pain, difficulty breathing, sudden stroke-like weakness, or severe hemorrhage), immediately call local emergency services (112, 911, or +1 202 555 0100) or proceed to the nearest trauma emergency center.</p>
+                    <p class="mb-0"><strong>3. Prescriptions & Medication:</strong> All prescriptions and drug interaction checks must be reviewed and countersigned by an attending licensed clinician.</p>
+                </div>
+                <div class="modal-footer bg-light p-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy Policy Modal -->
+    <div class="modal fade" id="privacyPolicyModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white border-bottom">
+                    <h5 class="modal-title fw-bold"><i class="bi bi-file-earmark-lock text-info me-2"></i>Privacy & Sovereign Health Data Policy</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4 small text-dark">
+                    <p><strong>1. Sovereign Data Ownership:</strong> In accordance with HIPAA, GDPR, and Digital Personal Data Protection standards, you retain complete sovereign ownership of your medical records, vitals, and diagnostic histories.</p>
+                    <p><strong>2. Cloud Database Security:</strong> All patient profiles and clinical records are stored in enterprise-grade Cloud PostgreSQL with AES-256 encryption at rest and TLS 1.3 in transit.</p>
+                    <p class="mb-0"><strong>3. Revocable Blockchain Consent:</strong> You have full control over who accesses your medical records. Any consent granted to doctors, researchers, or insurers can be instantly revoked with 1 tap from your Blockchain Consent Matrix.</p>
+                </div>
+                <div class="modal-footer bg-light p-2">
+                    <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap 5 Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/api.js"></script>
+    <script>
+        // Always show the Welcome / Login page first. If a previous session exists,
+        // offer a "Continue as ..." shortcut instead of silently redirecting.
+        function getDashboardPathForRole(role) {
+            if (role === 'doctor') return '/doctor';
+            if (role === 'admin') return '/hospital';
+            return '/patient';
+        }
+
+        function signOutExistingSession() {
+            try { API.logout ? API.logout(true) : null; } catch (_) {}
+            try {
+                localStorage.removeItem('ehealth_token');
+                localStorage.removeItem('ehealth_user');
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            } catch (_) {}
+            const banner = document.getElementById('existingSessionBanner');
+            if (banner) banner.remove();
+        }
+
+        (function showExistingSessionBanner() {
+            try {
+                const user = API.getUser();
+                const token = API.getToken();
+                if (!user || !token) return;
+                const hero = document.querySelector('.hero-banner .container');
+                if (!hero) return;
+                const name = (user.full_name || user.email || 'your account');
+                const banner = document.createElement('div');
+                banner.id = 'existingSessionBanner';
+                banner.className = 'alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4 shadow-sm';
+                banner.innerHTML = `
+                    <span><i class="bi bi-person-check-fill me-1"></i> You are already signed in as <strong></strong>.</span>
+                    <span class="d-flex gap-2">
+                        <a class="btn btn-primary btn-sm fw-semibold" href="${getDashboardPathForRole(user.role)}">Continue to Dashboard</a>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="signOutExistingSession()">Sign out</button>
+                    </span>`;
+                banner.querySelector('strong').textContent = name;
+                hero.prepend(banner);
+            } catch (_) {}
+        })();
+
+        function switchToAuthMode(mode) {
+            const btnSignIn = document.getElementById('btnAuthSignIn');
+            const btnReg = document.getElementById('btnAuthRegister');
+            const formSignIn = document.getElementById('authFormSignIn');
+            const formReg = document.getElementById('authFormRegister');
+
+            if (mode === 'register') {
+                btnSignIn.classList.remove('active');
+                btnSignIn.classList.add('text-secondary');
+                btnReg.classList.add('active');
+                btnReg.classList.remove('text-secondary');
+                formSignIn.classList.add('d-none');
+                formReg.classList.remove('d-none');
+            } else {
+                btnReg.classList.remove('active');
+                btnReg.classList.add('text-secondary');
+                btnSignIn.classList.add('active');
+                btnSignIn.classList.remove('text-secondary');
+                formReg.classList.add('d-none');
+                formSignIn.classList.remove('d-none');
+            }
+        }
+
+        function toggleRegDoctorFields() {
+            const isDoctor = document.getElementById('roleDoctor').checked;
+            const fields = document.getElementById('regDoctorFields');
+            if (isDoctor) {
+                fields.classList.remove('d-none');
+            } else {
+                fields.classList.add('d-none');
+            }
+        }
+
+        async function handleDirectLogin(e) {
+            e.preventDefault();
+            const alertEl = document.getElementById('loginAlert');
+            alertEl.classList.add('d-none');
+            const email = document.getElementById('loginEmail').value.trim();
+            const pass = document.getElementById('loginPassword').value;
+            const btn = document.getElementById('loginSubmitBtn');
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Signing In...`;
+
+            try {
+                const res = await API.login(email, pass);
+                if (res.user.role === 'doctor') {
+                    window.location.href = '/doctor';
+                } else if (res.user.role === 'admin') {
+                    window.location.href = '/hospital';
+                } else {
+                    window.location.href = '/patient';
+                }
+            } catch (err) {
+                alertEl.textContent = err.message || "Invalid email or password.";
+                alertEl.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-box-arrow-in-right me-1"></i> Sign In to NeuroCare`;
+            }
+        }
+
+        async function handleDirectRegister(e) {
+            e.preventDefault();
+            const alertEl = document.getElementById('registerAlert');
+            alertEl.classList.add('d-none');
+            const isDoctor = document.getElementById('roleDoctor').checked;
+            const btn = document.getElementById('registerSubmitBtn');
+
+            const payload = {
+                full_name: document.getElementById('regName').value.trim(),
+                email: document.getElementById('regEmail').value.trim(),
+                password: document.getElementById('regPassword').value,
+                phone: document.getElementById('regPhone').value.trim(),
+                role: isDoctor ? 'doctor' : 'patient'
+            };
+
+            if (isDoctor) {
+                payload.specialization = document.getElementById('regSpecialization').value.trim() || 'General Specialist';
+                payload.license_number = document.getElementById('regLicense').value.trim() || 'MED-' + Math.floor(Math.random() * 9000 + 1000);
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Creating Account...`;
+
+            try {
+                const res = await API.register(payload);
+                if (res.user.role === 'doctor') {
+                    window.location.href = '/doctor';
+                } else {
+                    window.location.href = '/patient';
+                }
+            } catch (err) {
+                alertEl.textContent = err.message || "Registration failed. Please check your details.";
+                alertEl.classList.remove('d-none');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = `<i class="bi bi-person-check-fill me-1"></i> Register & Create Health Passport`;
+            }
+        }
+
+        // Initialize page
+        window.addEventListener('DOMContentLoaded', () => {
+            const user = API.getUser();
+            if (user) {
+                const navAuthArea = document.getElementById('navAuthArea');
+                const dest = user.role === 'doctor' ? '/doctor' : '/patient';
+                navAuthArea.innerHTML = `
+                    <a href="${dest}" class="btn btn-primary btn-sm rounded-pill px-3"><i class="bi bi-speedometer2 me-1"></i> My Dashboard (${user.role})</a>
+                    <button onclick="API.logout()" class="btn btn-outline-secondary btn-sm rounded-pill px-3"><i class="bi bi-box-arrow-right me-1"></i> Logout</button>
+                `;
+            }
+        });
+    </script>
+</body>
+</html>
