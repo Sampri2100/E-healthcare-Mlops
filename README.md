@@ -1,8 +1,16 @@
-# E-Healthcare — attributed project import
+# E-Healthcare MLOps
 
-**Original developer: [Yogeshwaran (yogeshwaran2344)](https://github.com/yogeshwaran2344)** · [Original repository](https://github.com/yogeshwaran2344/e-healthcare) · [Source revision](https://github.com/yogeshwaran2344/e-healthcare/tree/6bf1e72490d59167ba093df932d5c8fc1fb618bd)
+**Project team:** Sampreetha S and Sanjusha M
 
-This is a sanitized working-tree snapshot including local MLOps updates. The importing account performed the transfer with AI assistance. Import commits do not represent authorship of the application. See [original commit records](AUTHORS.md) and [starter notes](STARTER.md). Track new work separately through issues and reviewed pull requests.
+## MLOps implementation
+
+- **Data and experiments:** 1,500 synthetic cases, stratified training, validation and test splits, training-only preprocessing, and four candidate runs tracked in MLflow.
+- **Evaluation:** The v3.2.0 offline classifier correctly labeled 299 of 300 held-out synthetic cases. The live FastAPI service uses a separate Bayesian symptom scorer.
+- **Delivery and monitoring:** GitHub Actions runs the tests and a Docker smoke test. Render hosts the demo, which reports API validation results and redacted inference telemetry.
+
+[Live MLOps dashboard](https://mlops-triage-starter.onrender.com/static/mlops.html) · [MLOps branch commit history](https://github.com/Sampri2100/E-healthcare-Mlops/commits/codex/see-validation-preview/) · [AI-assisted implementation and review](https://github.com/Sampri2100/E-healthcare-Mlops/pull/5)
+
+## Application background
 
 For synthetic demonstrations only. Use an isolated environment, create a fresh database with seed_data.py and keep messaging disabled. Replace example secrets locally. Do not use personal records. To reproduce the training run use `python -m backend.app.ml.train`, then run `python -m pytest tests/` after seeding. The sample data and model are synthetic. Existing credentials, SMS settings, live databases, uploads, local run stores and coursework documents are excluded.
 
@@ -128,3 +136,7 @@ An advanced, adaptive healthcare system that transforms traditional static sympt
 - **Gamified Wellness Adherence Engine**: Daily 10,000 steps, 2.5L hydration, 7-day blood pressure logging streak, and sugar-free challenges with streak tracking and point multipliers.
 - **Patient Loyalty Points & Health Badges**: Rewards catalog (`Gold Vitality`, badges: `Hydration Hero`, `Glucose Guardian`, `Blockchain Sovereign`) redeemable for lab test vouchers.
 - **Chronic-Tailored AI Lifestyle Coach**: Synthesizes condition-specific nutrition (e.g., Low GI Mediterranean for diabetics, DASH sodium-restriction for hypertension), targeted exercise regimens, and vagus nerve breathing exercises.
+
+## Credits
+
+Original E-Healthcare application by Yogeshwaran. See [AUTHORS.md](AUTHORS.md) for the source revision, import details and original commit records.
