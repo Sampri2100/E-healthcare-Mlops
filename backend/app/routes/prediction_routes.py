@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 from ..schemas import PredictRequest, PredictResponse
 from ..ml.predictor import predict_health_condition, get_symptom_catalog
 from ..ml.inference_logger import (
@@ -26,10 +26,14 @@ def diagnose_condition(req: PredictRequest):
     Processes patient symptoms, runs Bayesian data mining inference,
     logs structured MLOps latency/memory telemetry, and recommends required medical scans / lab tests.
     """
+    allowed = {item["key"] for item in get_symptom_catalog()}
+    if not 1 <= len(req.symptoms) <= len(allowed) or any(x not in allowed for x in req.symptoms):
+        raise HTTPException(status_code=422, detail="Select one or more IDs from /api/predict/symptoms")
+    symptoms = list(dict.fromkeys(req.symptoms))
     prediction = log_tracked_inference(
         endpoint="/api/predict/diagnose",
-        input_symptoms=req.symptoms,
-        infer_fn=lambda: predict_health_condition(req.symptoms),
+        input_symptoms=symptoms,
+        infer_fn=lambda: predict_health_condition(symptoms),
     )
     return prediction
 
