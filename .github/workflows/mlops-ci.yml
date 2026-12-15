@@ -1,0 +1,48 @@
+name: E-Healthcare MLOps CI Pipeline
+
+on:
+  push:
+    branches: [ main, "feat/**", "fix/**" ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  mlops-test-and-verify:
+    name: Secret Hygiene, Synthetic MLflow Pipeline & Pytest Gate
+    runs-on: ubuntu-latest
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+      ENABLE_CELLULAR_SMS: "false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Secret management check (fail on hardcoded live API keys)
+        run: |
+          if git grep -n "0143Vm2Do" -- "backend/*.py"; then
+            echo "ERROR: Hardcoded API key detected in tracked Python source!"
+            exit 1
+          fi
+          echo "Secret scan passed: known gateway key prefix absent from backend."
+
+      - name: Execute Synthetic Data, ANOVA/PCA & MLflow Training Pipeline
+        run: python -m backend.app.ml.train
+
+      - name: Seed test SQLite database & run automated Pytest suite
+        run: |
+          python seed_data.py
+          python -m pytest tests/ -v --tb=short
