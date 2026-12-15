@@ -4,6 +4,8 @@
 
 This is a sanitized working-tree snapshot including local MLOps updates. The importing account performed the transfer with AI assistance. Import commits do not represent authorship of the application. See [original commit records](AUTHORS.md) and [starter notes](STARTER.md). Track new work separately through issues and reviewed pull requests.
 
+See [DEMO.md](DEMO.md) for Docker and Python instructions, validation evidence and rollback. The AI-assisted v3.2 evaluation uses a new synthetic seed with 900 training, 300 validation and 300 held-out records.
+
 For synthetic demonstrations only. Use an isolated environment, create a fresh database with seed_data.py and keep messaging disabled. Replace example secrets locally. Do not use personal records. To reproduce the training run use `python -m backend.app.ml.train`, then run `python -m pytest tests/` after seeding. The sample data and model are synthetic. Existing credentials, SMS settings, live databases, uploads, local run stores and coursework documents are excluded.
 
  AI Personal Health Navigator & Multimodal Clinical Handover System
