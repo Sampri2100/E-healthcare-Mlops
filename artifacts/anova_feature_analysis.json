@@ -1,0 +1,43 @@
+{
+  "method": "One-Way ANOVA F-Test (sklearn.feature_selection.f_classif)",
+  "num_classes": 21,
+  "num_train_samples": 1200,
+  "continuous_features_ranked": [
+    {
+      "feature": "crp_inflammation_mg_l",
+      "f_statistic": 245.6002,
+      "p_value": 0.0,
+      "statistically_significant_p_lt_0_05": true
+    },
+    {
+      "feature": "body_temp_f",
+      "f_statistic": 238.0758,
+      "p_value": 0.0,
+      "statistically_significant_p_lt_0_05": true
+    },
+    {
+      "feature": "spo2_pct",
+      "f_statistic": 166.7623,
+      "p_value": 0.0,
+      "statistically_significant_p_lt_0_05": true
+    },
+    {
+      "feature": "heart_rate_bpm",
+      "f_statistic": 107.809,
+      "p_value": 3.0537e-249,
+      "statistically_significant_p_lt_0_05": true
+    },
+    {
+      "feature": "age_years",
+      "f_statistic": 17.8505,
+      "p_value": 1.0104e-54,
+      "statistically_significant_p_lt_0_05": true
+    },
+    {
+      "feature": "systolic_bp_mmhg",
+      "f_statistic": 12.7763,
+      "p_value": 2.9743e-38,
+      "statistically_significant_p_lt_0_05": true
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "method": "Principal Component Analysis (sklearn.decomposition.PCA)",
+  "total_input_features": 119,
+  "components_for_80pct_variance": 30,
+  "components_for_90pct_variance": 62,
+  "components_for_95pct_variance": 85,
+  "top_10_explained_variance_ratio": [
+    0.18226,
+    0.11255,
+    0.07416,
+    0.06488,
+    0.05906,
+    0.03364,
+    0.02685,
+    0.02453,
+    0.01971,
+    0.017
+  ],
+  "top_pc1_feature_loadings": [
+    {
+      "feature": "body_temp_f",
+      "loading_weight": 0.5476
+    },
+    {
+      "feature": "heart_rate_bpm",
+      "loading_weight": 0.5377
+    },
+    {
+      "feature": "crp_inflammation_mg_l",
+      "loading_weight": 0.4686
+    },
+    {
+      "feature": "spo2_pct",
+      "loading_weight": -0.2893
+    },
+    {
+      "feature": "sym_high_fever",
+      "loading_weight": 0.1568
+    },
+    {
+      "feature": "sym_chills",
+      "loading_weight": 0.1058
+    },
+    {
+      "feature": "sym_breathlessness_shortness_of_breath",
+      "loading_weight": 0.0871
+    },
+    {
+      "feature": "sym_fatigue",
+      "loading_weight": 0.0859
+    }
+  ]
+}
